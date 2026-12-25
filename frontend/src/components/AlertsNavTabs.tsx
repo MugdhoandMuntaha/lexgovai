@@ -27,6 +27,7 @@ export function AlertsNavTabs() {
           <Link
             key={tab.href}
             href={tab.href}
+            prefetch={true}
             className={`inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
               active
                 ? 'bg-[#0d6e6e] text-white'

@@ -42,6 +42,7 @@ export default async function NewsPage() {
     const res = await fetch(`${apiBase}/news?limit=20`, {
       headers: authHeaders,
       cache: 'no-store',
+      signal: AbortSignal.timeout(2500),
     });
     if (res.ok) {
       const data = await res.json();
@@ -51,7 +52,10 @@ export default async function NewsPage() {
       backendError = `HTTP ${res.status}`;
     }
   } catch (err: unknown) {
-    backendError = err instanceof Error ? err.message : 'Unable to reach live bulletin feed.';
+    const msg = err instanceof Error ? err.message : '';
+    if (!msg.toLowerCase().includes('timeout') && !msg.toLowerCase().includes('abort')) {
+      backendError = msg || 'Unable to reach live bulletin feed.';
+    }
   }
 
   // Show curated 10 real-portal SME briefings first, followed by any backend bulletins (demo items kept at bottom)

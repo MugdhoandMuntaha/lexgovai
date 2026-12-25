@@ -283,6 +283,7 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
                       <Link
                         key={item.href}
                         href={item.href}
+                        prefetch={true}
                         onClick={handleClose}
                         className={rowClass}
                       >
