@@ -1834,8 +1834,63 @@ class Database:
         return self._fetchone("SELECT 1 FROM webhook_events WHERE provider_event_id = ?", (provider_event_id,)) is not None
 
     # -----------------------------------------------------------------------
-    # Company profiles (Workspace Scoped)
+    # Company profiles (Workspace Scoped + Durable Supabase Postgres Sync)
     # -----------------------------------------------------------------------
+    def _workspace_owner_email(self, workspace_id: str | None) -> str | None:
+        if not workspace_id:
+            return None
+        row = self._fetchone(
+            """
+            SELECT u.email
+            FROM memberships m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.workspace_id = ?
+            ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.created_at ASC
+            LIMIT 1
+            """,
+            (workspace_id,),
+        )
+        return str(row["email"]).strip().lower() if (row and row.get("email")) else None
+
+    def _cache_company_local(self, dur: dict[str, Any], workspace_id: str) -> dict[str, Any]:
+        self._execute(
+            "INSERT OR IGNORE INTO company_profiles (id, company_name, industry, country, description, created_at, workspace_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                dur["id"],
+                dur.get("company_name") or "",
+                dur.get("industry") or "",
+                dur.get("country") or "Bangladesh",
+                dur.get("description"),
+                dur.get("created_at") or utcnow(),
+                workspace_id,
+            ),
+        )
+        return self._fetchone("SELECT * FROM company_profiles WHERE id = ?", (dur["id"],)) or {
+            **dur,
+            "workspace_id": workspace_id,
+        }
+
+    def _cache_document_local(self, dur: dict[str, Any], workspace_id: str) -> dict[str, Any]:
+        self._execute(
+            "INSERT OR IGNORE INTO documents (id, company_profile_id, filename, text, chunk_count, created_at, workspace_id, extraction_method, ocr_confidence, ocr_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                dur["id"],
+                dur["company_profile_id"],
+                dur.get("filename") or "",
+                dur.get("text") or "",
+                int(dur.get("chunk_count") or 0),
+                dur.get("created_at") or utcnow(),
+                workspace_id,
+                dur.get("extraction_method") or "text",
+                dur.get("ocr_confidence"),
+                dur.get("ocr_notes"),
+            ),
+        )
+        return self._fetchone("SELECT * FROM documents WHERE id = ?", (dur["id"],)) or {
+            **dur,
+            "workspace_id": workspace_id,
+        }
+
     def create_company(
         self,
         company_name: str,
@@ -1865,20 +1920,38 @@ class Database:
                 record["workspace_id"],
             ),
         )
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            pg_store.save_company_profile(owner_email, record)
         return record
 
     def get_company(self, company_id: str, workspace_id: str | None = None) -> dict[str, Any] | None:
         if workspace_id:
-            return self._fetchone(
+            row = self._fetchone(
                 "SELECT * FROM company_profiles WHERE id = ? AND workspace_id = ?", (company_id, workspace_id)
             )
+            if row:
+                return row
+            from . import pg_store
+            owner_email = self._workspace_owner_email(workspace_id)
+            if owner_email:
+                dur = pg_store.load_company_profile(company_id, owner_email=owner_email)
+                if dur:
+                    return self._cache_company_local(dur, workspace_id)
+            return None
         return self._fetchone("SELECT * FROM company_profiles WHERE id = ?", (company_id,))
 
     def list_companies(self, workspace_id: str) -> list[dict[str, Any]]:
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            for dur in pg_store.list_company_profiles(owner_email):
+                self._cache_company_local(dur, workspace_id)
         return self._fetchall("SELECT * FROM company_profiles WHERE workspace_id = ? ORDER BY created_at DESC", (workspace_id,))
 
     # -----------------------------------------------------------------------
-    # Documents (Workspace Scoped)
+    # Documents (Workspace Scoped + Durable Supabase Postgres Sync)
     # -----------------------------------------------------------------------
     def create_document(
         self,
@@ -1919,42 +1992,114 @@ class Database:
                 record["ocr_notes"],
             ),
         )
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            pg_store.save_document(owner_email, record)
         return record
 
     def get_document(self, document_id: str, workspace_id: str | None = None) -> dict[str, Any] | None:
         if workspace_id:
-            return self._fetchone(
+            row = self._fetchone(
                 "SELECT * FROM documents WHERE id = ? AND workspace_id = ?", (document_id, workspace_id)
             )
+            if row:
+                return row
+            from . import pg_store
+            owner_email = self._workspace_owner_email(workspace_id)
+            if owner_email:
+                dur = pg_store.load_document(document_id, owner_email=owner_email)
+                if dur:
+                    # Hydrate parent company profile first if missing
+                    if not self._fetchone("SELECT id FROM company_profiles WHERE id = ?", (dur["company_profile_id"],)):
+                        dur_comp = pg_store.load_company_profile(dur["company_profile_id"], owner_email=owner_email)
+                        if dur_comp:
+                            self._cache_company_local(dur_comp, workspace_id)
+                    return self._cache_document_local(dur, workspace_id)
+            return None
         return self._fetchone("SELECT * FROM documents WHERE id = ?", (document_id,))
 
     def list_documents(self, workspace_id: str) -> list[dict[str, Any]]:
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            for dur in pg_store.list_documents(owner_email):
+                if not self._fetchone("SELECT id FROM company_profiles WHERE id = ?", (dur["company_profile_id"],)):
+                    dur_comp = pg_store.load_company_profile(dur["company_profile_id"], owner_email=owner_email)
+                    if dur_comp:
+                        self._cache_company_local(dur_comp, workspace_id)
+                self._cache_document_local(dur, workspace_id)
         return self._fetchall(
             "SELECT * FROM documents WHERE workspace_id = ? ORDER BY created_at DESC", (workspace_id,)
         )
 
     # -----------------------------------------------------------------------
-    # Action plans (Workspace Scoped with Retention)
+    # Action plans (Workspace Scoped with Retention + Durable Supabase Sync)
     # -----------------------------------------------------------------------
     def save_action_plan(
         self, plan: dict[str, Any], company_profile_id: str, document_id: str, workspace_id: str = LEGACY_WORKSPACE_ID
     ) -> None:
         self._execute(
-            "INSERT INTO action_plans (id, company_profile_id, document_id, data, created_at, workspace_id) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO action_plans (id, company_profile_id, document_id, data, created_at, workspace_id) VALUES (?, ?, ?, ?, ?, ?)",
             (plan["id"], company_profile_id, document_id, json.dumps(plan), plan["created_at"], workspace_id),
         )
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            pg_store.save_action_plan(owner_email, plan, company_profile_id, document_id)
 
     def get_action_plan(self, plan_id: str, workspace_id: str | None = None) -> dict[str, Any] | None:
         if workspace_id:
             row = self._fetchone(
                 "SELECT data FROM action_plans WHERE id = ? AND workspace_id = ?", (plan_id, workspace_id)
             )
-        else:
-            row = self._fetchone("SELECT data FROM action_plans WHERE id = ?", (plan_id,))
+            if row:
+                return json.loads(row["data"])
+            from . import pg_store
+            owner_email = self._workspace_owner_email(workspace_id)
+            if owner_email:
+                dur = pg_store.load_action_plan(plan_id, owner_email=owner_email)
+                if dur:
+                    # Cache locally (best-effort) and return durable plan
+                    try:
+                        self._execute(
+                            "INSERT OR REPLACE INTO action_plans (id, company_profile_id, document_id, data, created_at, workspace_id) VALUES (?, ?, ?, ?, ?, ?)",
+                            (
+                                dur["id"],
+                                dur["company_profile_id"],
+                                dur["document_id"],
+                                dur["data_json"],
+                                dur.get("created_at") or utcnow(),
+                                workspace_id,
+                            ),
+                        )
+                    except Exception:
+                        pass
+                    return json.loads(dur["data_json"])
+            return None
+        row = self._fetchone("SELECT data FROM action_plans WHERE id = ?", (plan_id,))
         return json.loads(row["data"]) if row else None
 
     def list_action_plans(self, workspace_id: str, cutoff_date: str | None = None) -> list[dict[str, Any]]:
-        """Lists plans for workspace, filtering out items older than cutoff_date."""
+        """Lists plans for workspace, hydrating from durable Supabase Postgres and filtering by cutoff_date."""
+        from . import pg_store
+        owner_email = self._workspace_owner_email(workspace_id)
+        if owner_email:
+            for dur in pg_store.list_action_plans(owner_email, cutoff_date=cutoff_date):
+                try:
+                    self._execute(
+                        "INSERT OR IGNORE INTO action_plans (id, company_profile_id, document_id, data, created_at, workspace_id) VALUES (?, ?, ?, ?, ?, ?)",
+                        (
+                            dur["id"],
+                            dur["company_profile_id"],
+                            dur["document_id"],
+                            dur["data_json"],
+                            dur.get("created_at") or utcnow(),
+                            workspace_id,
+                        ),
+                    )
+                except Exception:
+                    pass
         if cutoff_date:
             sql = "SELECT data FROM action_plans WHERE workspace_id = ? AND created_at >= ? ORDER BY created_at DESC"
             rows = self._fetchall(sql, (workspace_id, cutoff_date))

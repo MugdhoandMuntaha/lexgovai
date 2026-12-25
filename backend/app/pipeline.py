@@ -90,6 +90,17 @@ def run_pipeline(
         t = time.perf_counter()
         yield started(2)
         retrieved = agents.run_retriever(svc, document["id"], watcher)
+        # Serverless cold-start safety: if document was hydrated from Supabase Postgres onto a fresh instance,
+        # re-chunk & index into local ChromaDB transparently and re-query once.
+        if not retrieved and (document.get("text") or "").strip():
+            try:
+                doc_chunks = chunk_text(document["text"])
+                if doc_chunks and svc.llm is not None:
+                    doc_embs = svc.llm.embed([c.text for c in doc_chunks], "RETRIEVAL_DOCUMENT")
+                    svc.store.add_document(document["id"], doc_chunks, doc_embs)
+                    retrieved = agents.run_retriever(svc, document["id"], watcher)
+            except Exception as reidx_err:
+                logger.warning("Could not re-index hydrated document %s in ChromaDB: %s", document["id"], reidx_err)
         sections = list(dict.fromkeys(c["section"] for c in retrieved))
         yield completed(2, t, f"{len(retrieved)} SOP chunks retrieved from {len(sections)} sections: " + ", ".join(sections[:4]))
 

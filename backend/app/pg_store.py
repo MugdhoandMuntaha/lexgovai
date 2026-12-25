@@ -39,8 +39,49 @@ CREATE TABLE IF NOT EXISTS public.app_users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS public.app_company_profiles (
+    id TEXT PRIMARY KEY,
+    owner_email TEXT NOT NULL,
+    company_name TEXT NOT NULL,
+    industry TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT 'Bangladesh',
+    description TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_app_company_profiles_owner ON public.app_company_profiles(owner_email);
+
+CREATE TABLE IF NOT EXISTS public.app_documents (
+    id TEXT PRIMARY KEY,
+    owner_email TEXT NOT NULL,
+    company_profile_id TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    text TEXT NOT NULL,
+    chunk_count INTEGER NOT NULL DEFAULT 0,
+    extraction_method TEXT NOT NULL DEFAULT 'text',
+    ocr_confidence DOUBLE PRECISION,
+    ocr_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_app_documents_owner ON public.app_documents(owner_email);
+
+CREATE TABLE IF NOT EXISTS public.app_action_plans (
+    id TEXT PRIMARY KEY,
+    owner_email TEXT NOT NULL,
+    company_profile_id TEXT NOT NULL,
+    document_id TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_app_action_plans_owner ON public.app_action_plans(owner_email);
+
 ALTER TABLE public.app_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_company_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_action_plans ENABLE ROW LEVEL SECURITY;
 """
 
 
@@ -262,3 +303,358 @@ def load_user(email: str) -> dict[str, Any] | None:
     except Exception as exc:
         logger.warning("Failed loading durable user for %s: %s", email, exc)
         return None
+
+
+# ---------------------------------------------------------------------------
+# Durable Company Profiles, SOP Documents & Action Plans (Serverless Continuity)
+# ---------------------------------------------------------------------------
+
+def save_company_profile(owner_email: str, record: dict[str, Any]) -> bool:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return False
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO public.app_company_profiles
+                        (id, owner_email, company_name, industry, country, description, created_at, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                    ON CONFLICT (id) DO UPDATE SET
+                        company_name = EXCLUDED.company_name,
+                        industry = EXCLUDED.industry,
+                        country = EXCLUDED.country,
+                        description = EXCLUDED.description,
+                        updated_at = NOW()
+                    """,
+                    (
+                        record["id"],
+                        owner_email.strip().lower(),
+                        record.get("company_name") or "",
+                        record.get("industry") or "",
+                        record.get("country") or "Bangladesh",
+                        record.get("description"),
+                        record.get("created_at") or "",
+                    ),
+                )
+        return True
+    except Exception as exc:
+        logger.warning("Failed saving durable company profile %s: %s", record.get("id"), exc)
+        return False
+
+
+def load_company_profile(company_id: str, owner_email: str | None = None) -> dict[str, Any] | None:
+    if not company_id or not _dsn() or not ensure_schema():
+        return None
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return None
+            with conn.cursor() as cur:
+                if owner_email:
+                    cur.execute(
+                        "SELECT id, owner_email, company_name, industry, country, description, created_at "
+                        "FROM public.app_company_profiles WHERE id = %s AND owner_email = %s",
+                        (company_id, owner_email.strip().lower()),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, owner_email, company_name, industry, country, description, created_at "
+                        "FROM public.app_company_profiles WHERE id = %s",
+                        (company_id,),
+                    )
+                row = cur.fetchone()
+                if not row:
+                    return None
+                return {
+                    "id": row[0],
+                    "owner_email": row[1],
+                    "company_name": row[2],
+                    "industry": row[3],
+                    "country": row[4],
+                    "description": row[5],
+                    "created_at": row[6],
+                }
+    except Exception as exc:
+        logger.warning("Failed loading durable company profile %s: %s", company_id, exc)
+        return None
+
+
+def list_company_profiles(owner_email: str) -> list[dict[str, Any]]:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return []
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return []
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, owner_email, company_name, industry, country, description, created_at "
+                    "FROM public.app_company_profiles WHERE owner_email = %s ORDER BY created_at DESC",
+                    (owner_email.strip().lower(),),
+                )
+                return [
+                    {
+                        "id": r[0],
+                        "owner_email": r[1],
+                        "company_name": r[2],
+                        "industry": r[3],
+                        "country": r[4],
+                        "description": r[5],
+                        "created_at": r[6],
+                    }
+                    for r in cur.fetchall()
+                ]
+    except Exception as exc:
+        logger.warning("Failed listing durable company profiles for %s: %s", owner_email, exc)
+        return []
+
+
+def save_document(owner_email: str, record: dict[str, Any]) -> bool:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return False
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO public.app_documents
+                        (id, owner_email, company_profile_id, filename, text, chunk_count,
+                         extraction_method, ocr_confidence, ocr_notes, created_at, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+                    ON CONFLICT (id) DO UPDATE SET
+                        filename = EXCLUDED.filename,
+                        text = EXCLUDED.text,
+                        chunk_count = EXCLUDED.chunk_count,
+                        extraction_method = EXCLUDED.extraction_method,
+                        ocr_confidence = EXCLUDED.ocr_confidence,
+                        ocr_notes = EXCLUDED.ocr_notes,
+                        updated_at = NOW()
+                    """,
+                    (
+                        record["id"],
+                        owner_email.strip().lower(),
+                        record["company_profile_id"],
+                        record.get("filename") or "",
+                        record.get("text") or "",
+                        int(record.get("chunk_count") or 0),
+                        record.get("extraction_method") or "text",
+                        record.get("ocr_confidence"),
+                        record.get("ocr_notes"),
+                        record.get("created_at") or "",
+                    ),
+                )
+        return True
+    except Exception as exc:
+        logger.warning("Failed saving durable document %s: %s", record.get("id"), exc)
+        return False
+
+
+def load_document(doc_id: str, owner_email: str | None = None) -> dict[str, Any] | None:
+    if not doc_id or not _dsn() or not ensure_schema():
+        return None
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return None
+            with conn.cursor() as cur:
+                if owner_email:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, filename, text, chunk_count, "
+                        "extraction_method, ocr_confidence, ocr_notes, created_at "
+                        "FROM public.app_documents WHERE id = %s AND owner_email = %s",
+                        (doc_id, owner_email.strip().lower()),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, filename, text, chunk_count, "
+                        "extraction_method, ocr_confidence, ocr_notes, created_at "
+                        "FROM public.app_documents WHERE id = %s",
+                        (doc_id,),
+                    )
+                row = cur.fetchone()
+                if not row:
+                    return None
+                return {
+                    "id": row[0],
+                    "owner_email": row[1],
+                    "company_profile_id": row[2],
+                    "filename": row[3],
+                    "text": row[4],
+                    "chunk_count": row[5],
+                    "extraction_method": row[6],
+                    "ocr_confidence": row[7],
+                    "ocr_notes": row[8],
+                    "created_at": row[9],
+                }
+    except Exception as exc:
+        logger.warning("Failed loading durable document %s: %s", doc_id, exc)
+        return None
+
+
+def list_documents(owner_email: str) -> list[dict[str, Any]]:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return []
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return []
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, owner_email, company_profile_id, filename, text, chunk_count, "
+                    "extraction_method, ocr_confidence, ocr_notes, created_at "
+                    "FROM public.app_documents WHERE owner_email = %s ORDER BY created_at DESC",
+                    (owner_email.strip().lower(),),
+                )
+                return [
+                    {
+                        "id": r[0],
+                        "owner_email": r[1],
+                        "company_profile_id": r[2],
+                        "filename": r[3],
+                        "text": r[4],
+                        "chunk_count": r[5],
+                        "extraction_method": r[6],
+                        "ocr_confidence": r[7],
+                        "ocr_notes": r[8],
+                        "created_at": r[9],
+                    }
+                    for r in cur.fetchall()
+                ]
+    except Exception as exc:
+        logger.warning("Failed listing durable documents for %s: %s", owner_email, exc)
+        return []
+
+
+def save_action_plan(
+    owner_email: str,
+    plan: dict[str, Any],
+    company_profile_id: str,
+    document_id: str,
+) -> bool:
+    import json
+
+    if not owner_email or not _dsn() or not ensure_schema():
+        return False
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO public.app_action_plans
+                        (id, owner_email, company_profile_id, document_id, data_json, created_at, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, NOW())
+                    ON CONFLICT (id) DO UPDATE SET
+                        data_json = EXCLUDED.data_json,
+                        updated_at = NOW()
+                    """,
+                    (
+                        plan["id"],
+                        owner_email.strip().lower(),
+                        company_profile_id,
+                        document_id,
+                        json.dumps(plan),
+                        plan.get("created_at") or "",
+                    ),
+                )
+        return True
+    except Exception as exc:
+        logger.warning("Failed saving durable action plan %s: %s", plan.get("id"), exc)
+        return False
+
+
+def load_action_plan(plan_id: str, owner_email: str | None = None) -> dict[str, Any] | None:
+    if not plan_id or not _dsn() or not ensure_schema():
+        return None
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return None
+            with conn.cursor() as cur:
+                if owner_email:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, document_id, data_json, created_at "
+                        "FROM public.app_action_plans WHERE id = %s AND owner_email = %s",
+                        (plan_id, owner_email.strip().lower()),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, document_id, data_json, created_at "
+                        "FROM public.app_action_plans WHERE id = %s",
+                        (plan_id,),
+                    )
+                row = cur.fetchone()
+                if not row:
+                    return None
+                return {
+                    "id": row[0],
+                    "owner_email": row[1],
+                    "company_profile_id": row[2],
+                    "document_id": row[3],
+                    "data_json": row[4],
+                    "created_at": row[5],
+                }
+    except Exception as exc:
+        logger.warning("Failed loading durable action plan %s: %s", plan_id, exc)
+        return None
+
+
+def list_action_plans(owner_email: str, cutoff_date: str | None = None) -> list[dict[str, Any]]:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return []
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return []
+            with conn.cursor() as cur:
+                if cutoff_date:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, document_id, data_json, created_at "
+                        "FROM public.app_action_plans WHERE owner_email = %s AND created_at >= %s "
+                        "ORDER BY created_at DESC",
+                        (owner_email.strip().lower(), cutoff_date),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, owner_email, company_profile_id, document_id, data_json, created_at "
+                        "FROM public.app_action_plans WHERE owner_email = %s ORDER BY created_at DESC",
+                        (owner_email.strip().lower(),),
+                    )
+                return [
+                    {
+                        "id": r[0],
+                        "owner_email": r[1],
+                        "company_profile_id": r[2],
+                        "document_id": r[3],
+                        "data_json": r[4],
+                        "created_at": r[5],
+                    }
+                    for r in cur.fetchall()
+                ]
+    except Exception as exc:
+        logger.warning("Failed listing durable action plans for %s: %s", owner_email, exc)
+        return []
+
+
+def delete_test_records(owner_email: str) -> bool:
+    if not owner_email or not _dsn() or not ensure_schema():
+        return False
+    low = owner_email.strip().lower()
+    try:
+        with _connect() as conn:
+            if conn is None:
+                return False
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM public.app_action_plans WHERE owner_email = %s", (low,))
+                cur.execute("DELETE FROM public.app_documents WHERE owner_email = %s", (low,))
+                cur.execute("DELETE FROM public.app_company_profiles WHERE owner_email = %s", (low,))
+        return True
+    except Exception as exc:
+        logger.warning("Failed cleaning up test records for %s: %s", low, exc)
+        return False

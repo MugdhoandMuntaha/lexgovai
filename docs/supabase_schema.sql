@@ -447,3 +447,45 @@ create table if not exists public.app_users (
 
 alter table public.app_subscriptions enable row level security;
 alter table public.app_users enable row level security;
+
+create table if not exists public.app_company_profiles (
+  id text primary key,
+  owner_email text not null,
+  company_name text not null,
+  industry text not null default '',
+  country text not null default 'Bangladesh',
+  description text,
+  created_at text not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_app_company_profiles_owner on public.app_company_profiles(owner_email);
+
+create table if not exists public.app_documents (
+  id text primary key,
+  owner_email text not null,
+  company_profile_id text not null,
+  filename text not null,
+  text text not null,
+  chunk_count integer not null default 0,
+  extraction_method text not null default 'text',
+  ocr_confidence double precision,
+  ocr_notes text,
+  created_at text not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_app_documents_owner on public.app_documents(owner_email);
+
+create table if not exists public.app_action_plans (
+  id text primary key,
+  owner_email text not null,
+  company_profile_id text not null,
+  document_id text not null,
+  data_json text not null,
+  created_at text not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_app_action_plans_owner on public.app_action_plans(owner_email);
+
+alter table public.app_company_profiles enable row level security;
+alter table public.app_documents enable row level security;
+alter table public.app_action_plans enable row level security;
