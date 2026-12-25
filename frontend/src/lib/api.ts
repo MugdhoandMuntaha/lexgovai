@@ -1666,10 +1666,26 @@ export function getGovConnectors(): Promise<GovConnectorsResponse> {
   );
 }
 
+export interface GovConnectorSyncResult {
+  connection_status?: string | null;
+  tls_status?: string | null;
+  http_status?: number | null;
+  discovered?: number;
+  downloaded?: number;
+  duplicates?: number;
+  error?: string | null;
+}
+
 export function syncGovConnector(
   connectorId: string,
   maxDocs = 2,
-): Promise<{ ok: boolean; connector_id: string; job: Record<string, unknown> | null }> {
+): Promise<{
+  ok: boolean;
+  mode?: string;
+  connector_id: string;
+  result?: GovConnectorSyncResult;
+  job: Record<string, unknown> | null;
+}> {
   return request(
     `/monitoring/connectors/${encodeURIComponent(connectorId)}/sync`,
     {

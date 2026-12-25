@@ -273,13 +273,20 @@ export function MonitoringClient({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      await syncGovConnector(connectorId, 2);
-      setSuccessMsg(`Acquisition sync queued for "${name}". Original documents will be preserved and extracted by the worker.`);
-      setTimeout(() => {
-        refreshAll();
-      }, 2500);
+      const res = await syncGovConnector(connectorId, 2);
+      const r = res.result;
+      if (r && r.connection_status && r.connection_status !== 'CONNECTED' && r.error) {
+        setErrorMsg(`"${name}" sync returned ${r.connection_status}: ${r.error}`);
+      } else if (r) {
+        setSuccessMsg(
+          `Live synced "${name}": ${r.discovered ?? 0} discovered, ${r.downloaded ?? 0} downloaded, ${r.duplicates ?? 0} unchanged (${r.connection_status ?? 'DONE'}${r.http_status ? ` · HTTP ${r.http_status}` : ''}).`,
+        );
+      } else {
+        setSuccessMsg(`Live sync completed for "${name}".`);
+      }
+      await refreshAll();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to enqueue connector sync.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to run live connector sync.');
     } finally {
       setSyncingConnectorId(null);
     }

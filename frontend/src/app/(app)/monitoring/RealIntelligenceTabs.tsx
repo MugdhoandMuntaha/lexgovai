@@ -218,7 +218,7 @@ export function RealIntelligenceTabs({
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#c7dfdd] bg-[#f4fafa] hover:bg-[#e8f5f4] px-3 text-[11px] font-semibold text-[#0d6e6e] transition-colors disabled:opacity-50"
                   >
                     <RefreshCw className={`h-3 w-3 ${syncingConnectorId === conn.id ? 'animate-spin' : ''}`} />
-                    <span>{syncingConnectorId === conn.id ? 'Queueing' : 'Sync Now'}</span>
+                    <span>{syncingConnectorId === conn.id ? 'Syncing Live…' : 'Sync Now'}</span>
                   </button>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[11px] border-t border-slate-100 pt-2.5 text-slate-600">

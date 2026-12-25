@@ -1776,7 +1776,8 @@ def create_app(
         body: dict[str, Any] | None = None,
         workspace: dict[str, Any] = Depends(get_current_workspace),
     ):
-        """Enqueues a fault-isolated background acquisition sync for an official Bangladesh government portal."""
+        """Runs a live, fault-isolated acquisition sync directly against an official Bangladesh
+        government portal (so real-time browser clicks work on serverless deployments too)."""
         conn = svc.db.get_gov_connector(connector_id)
         if not conn:
             raise HTTPException(status_code=404, detail=f"Unknown government connector '{connector_id}'.")
@@ -1785,12 +1786,59 @@ def create_app(
             max_docs = max(1, min(int(raw_max), 10))
         except (TypeError, ValueError):
             max_docs = 2
-        job = svc.db.enqueue_job(
-            job_type="sync_gov_connector",
-            payload={"connector_id": connector_id, "max_docs": max_docs, "workspace_id": workspace["id"]},
-            idempotency_key=f"gov_sync_{connector_id}_{int(time.time())}",
-        )
-        return {"ok": True, "connector_id": connector_id, "job": job}
+        mode = str((body or {}).get("mode") or "live").strip().lower()
+        if mode == "queue":
+            job = svc.db.enqueue_job(
+                job_type="sync_gov_connector",
+                payload={"connector_id": connector_id, "max_docs": max_docs, "workspace_id": workspace["id"]},
+                idempotency_key=f"gov_sync_{connector_id}_{int(time.time())}",
+            )
+            return {"ok": True, "mode": "queue", "connector_id": connector_id, "job": job}
+
+        from .gov_connectors import get_connector
+
+        try:
+            connector = get_connector(connector_id, db=svc.db, storage_dir=svc.settings.storage_dir)
+            result = connector.sync(max_docs=max_docs)
+            return {
+                "ok": True,
+                "mode": "live",
+                "connector_id": connector_id,
+                "result": {
+                    "connection_status": result.get("connection_status"),
+                    "tls_status": result.get("tls_status"),
+                    "http_status": result.get("http_status"),
+                    "discovered": int(result.get("discovered") or 0),
+                    "downloaded": int(result.get("downloaded") or 0),
+                    "duplicates": int(result.get("duplicates") or 0),
+                    "error": result.get("error"),
+                },
+                "job": None,
+            }
+        except Exception as exc:
+            err_msg = f"{type(exc).__name__}: {exc}"
+            svc.db.update_gov_connector_status(
+                connector_id,
+                connection_status="FAILED",
+                tls_status="UNKNOWN",
+                http_status=None,
+                error=err_msg,
+            )
+            return {
+                "ok": False,
+                "mode": "live",
+                "connector_id": connector_id,
+                "result": {
+                    "connection_status": "FAILED",
+                    "tls_status": "UNKNOWN",
+                    "http_status": None,
+                    "discovered": 0,
+                    "downloaded": 0,
+                    "duplicates": 0,
+                    "error": err_msg,
+                },
+                "job": None,
+            }
 
     @protected_router.get("/monitoring/acquired-documents")
     def list_acquired_documents_endpoint(
