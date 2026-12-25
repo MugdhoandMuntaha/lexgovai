@@ -25,6 +25,7 @@ import { useAuth } from '@/context/AuthContext';
 import { PlanBadge } from '@/components/PlanBadge';
 import { RedlineDiffViewer } from '@/components/RedlineDiffViewer';
 import { createComment, getComments, getDownloadReportUrl, submitFindingReview } from '@/lib/api';
+import { exportActionPlanPdf } from '@/lib/pdfExport';
 
 interface ActionPlanClientProps {
   plan: ActionPlanResponse;
@@ -141,15 +142,25 @@ export function ActionPlanClient({
           <span>Back to Analysis Pipeline</span>
         </Link>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => exportActionPlanPdf(plan, adjustedScore)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d6e6e] hover:bg-[#095555] text-white font-semibold text-xs shadow-xs transition-all shrink-0 no-print"
+            title="Generate and download formatted PDF report using jsPDF"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download PDF</span>
+          </button>
+
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shadow-2xs transition-all shrink-0 no-print"
-            title="Print official audit report or save as PDF"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shadow-2xs transition-all shrink-0 no-print"
+            title="Print official audit report"
           >
             <Printer className="w-4 h-4 text-slate-600" />
-            <span>Print Report (PDF)</span>
+            <span>Print</span>
           </button>
 
           {hasCapability('report_download', 'basic') ? (
