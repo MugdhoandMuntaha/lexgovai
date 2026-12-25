@@ -14,8 +14,7 @@ import urllib.parse
 import urllib.robotparser
 from typing import Any
 
-from .adapters import SSRFValidationError, is_ip_allowed, validate_url_ssrf
-from .ports import SourceCrawler
+from .adapters import SSRFValidationError, validate_url_ssrf
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +136,7 @@ class PlaywrightCrawlAdapter:
             ]
 
         try:
-            from playwright.sync_api import sync_playwright
+            from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
         except ImportError:
             raise RuntimeError("Playwright is not installed. Run `pip install playwright && playwright install chromium`.")
 

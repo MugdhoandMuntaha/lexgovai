@@ -97,10 +97,10 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
         ref={triggerRef}
         type="button"
         onClick={handleOpen}
-        aria-label="All features"
+        aria-label="Open menu"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        title="Platform Modules"
+        title="Platform Menu"
         className={`group flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
           isOpen
             ? 'border-[#0d6e6e] bg-[#0d6e6e] text-white shadow-sm'
@@ -112,7 +112,7 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
             isOpen ? 'text-white' : 'text-slate-500 group-hover:text-[#0d6e6e]'
           }`}
         />
-        <span className="hidden sm:inline">Apps</span>
+        <span className="hidden sm:inline">Menu</span>
       </button>
 
       <dialog

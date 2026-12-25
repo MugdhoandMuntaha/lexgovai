@@ -246,7 +246,7 @@ class Worker:
         use_http_fallback = False
         if not self.crawler:
             try:
-                import playwright  # noqa: F401
+                import playwright  # type: ignore[import-not-found] # noqa: F401
                 from .crawler import PlaywrightCrawlAdapter
                 self.crawler = PlaywrightCrawlAdapter()
             except ImportError:
