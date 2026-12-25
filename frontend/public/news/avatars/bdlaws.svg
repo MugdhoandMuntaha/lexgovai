@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <rect width="80" height="80" rx="40" fill="#1e3a5f"/>
+  <circle cx="40" cy="40" r="35" fill="none" stroke="#eef4fa" stroke-opacity="0.28" stroke-width="1.5"/>
+  <g transform="translate(28, 12) scale(1.0)" fill="none" stroke="#eef4fa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v18M5 8h14M6 8l-2 6h4l-2-6zm12 0l-2 6h4l-2-6zM8 21h8"/>
+  </g>
+  <text x="40" y="53" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="0.5">LAW</text>
+  <text x="40" y="65" text-anchor="middle" fill="#eef4fa" fill-opacity="0.85" font-family="Inter,Arial,sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.9">MINLAW</text>
+</svg>

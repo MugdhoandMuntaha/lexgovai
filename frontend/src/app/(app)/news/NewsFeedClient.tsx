@@ -251,9 +251,11 @@ export function NewsFeedClient({ posts, backendError }: NewsFeedClientProps) {
                   {/* Author / Authority Row (Twitter-style post header) */}
                   <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
-                        {post.initials}
-                      </div>
+                      <img
+                        src={post.avatarUrl}
+                        alt={post.authority}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200"
+                      />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-sm font-semibold text-slate-900">

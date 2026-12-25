@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <rect width="80" height="80" rx="40" fill="#7c2d12"/>
+  <circle cx="40" cy="40" r="35" fill="none" stroke="#fff7ed" stroke-opacity="0.28" stroke-width="1.5"/>
+  <g transform="translate(28, 12) scale(1.0)" fill="none" stroke="#fff7ed" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </g>
+  <text x="40" y="53" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="0.5">BSTI</text>
+  <text x="40" y="65" text-anchor="middle" fill="#fff7ed" fill-opacity="0.85" font-family="Inter,Arial,sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.9">STD</text>
+</svg>

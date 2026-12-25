@@ -14,6 +14,7 @@ function mapBackendItem(item: NewsItem): RegulatoryFeedPost {
     authority: isDemo ? 'LexGOV AI Demo Scenario' : 'Published Regulatory Bulletin',
     handle: isDemo ? '@LexGOV_Demo' : '@LexGOV_Feed',
     initials: isDemo ? 'DM' : 'LG',
+    avatarUrl: '/news/avatars/gazette.svg',
     category: 'Tax & VAT',
     jurisdiction: item.jurisdiction || 'Bangladesh',
     publishedAt: item.published_at,
