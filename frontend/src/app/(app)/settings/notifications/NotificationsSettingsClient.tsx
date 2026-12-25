@@ -35,6 +35,7 @@ import {
   updateAlertPreferences,
   updateWorkspaceEmailRecipient,
 } from '@/lib/api';
+import { AlertsNavTabs } from '@/components/AlertsNavTabs';
 
 interface NotificationsSettingsClientProps {
   initialPreferences: Record<string, Record<string, boolean>>;
@@ -489,6 +490,7 @@ export function NotificationsSettingsClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <AlertsNavTabs />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

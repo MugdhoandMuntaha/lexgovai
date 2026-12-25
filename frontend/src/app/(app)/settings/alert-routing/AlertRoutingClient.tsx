@@ -25,6 +25,7 @@ import {
   testSendAlert,
 } from '@/lib/api';
 import { TeamMemberItem } from '@/lib/types';
+import { AlertsNavTabs } from '@/components/AlertsNavTabs';
 
 interface AlertRoutingClientProps {
   initialOwners: any[];
@@ -189,6 +190,7 @@ export function AlertRoutingClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <AlertsNavTabs />
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">

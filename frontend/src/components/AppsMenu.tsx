@@ -12,6 +12,13 @@ interface AppsMenuProps {
   unreadCount?: number;
 }
 
+const ALERT_HUB_HREFS = new Set([
+  '/alerts',
+  '/notifications',
+  '/settings/notifications',
+  '/settings/alert-routing',
+]);
+
 const GROUPS: { title: string; hrefs: string[] }[] = [
   {
     title: 'Core Workspace',
@@ -23,7 +30,7 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
   },
   {
     title: 'Alerts & Notifications',
-    hrefs: ['/alerts', '/notifications', '/settings/notifications', '/settings/alert-routing'],
+    hrefs: ['/alerts'],
   },
   {
     title: 'Workspace & Support',
@@ -75,7 +82,9 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
     return { title: group.title, items };
   }).filter((section) => section.items.length > 0);
 
-  const extraItems = visibleItems.filter((item) => !assignedHrefs.has(item.href) && !item.adminOnly);
+  const extraItems = visibleItems.filter(
+    (item) => !assignedHrefs.has(item.href) && !ALERT_HUB_HREFS.has(item.href) && !item.adminOnly,
+  );
   if (extraItems.length > 0) {
     groupedSections.push({ title: 'More Modules', items: extraItems });
   }
@@ -206,9 +215,13 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
                 <div className="grid grid-cols-2 gap-1.5">
                   {section.items.map((item) => {
                     const Icon = item.icon;
-                    const isActive = pathname === item.href;
+                    const isAlertHub = item.href === '/alerts';
+                    const isActive = isAlertHub
+                      ? ALERT_HUB_HREFS.has(pathname)
+                      : pathname === item.href;
                     const isGated = Boolean(item.capability && !hasCapability(item.capability));
-                    const isNotifications = item.href === '/notifications';
+                    const isNotifications = isAlertHub || item.href === '/notifications';
+                    const displayLabel = isAlertHub ? 'Alerts & Email' : item.label;
 
                     const inner = (
                       <>
@@ -228,7 +241,7 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
                               : 'font-medium text-slate-700 group-hover:text-slate-900'
                           }`}
                         >
-                          {item.label}
+                          {displayLabel}
                         </span>
                         {isGated && (
                           <Lock

@@ -6,6 +6,7 @@ import { Bell, CheckCheck, Clock, ExternalLink, ShieldAlert, Check } from 'lucid
 import { markAllNotificationsRead, markNotificationRead } from '@/lib/api';
 import { NotificationItem } from '@/lib/types';
 import { setUnreadCount } from '@/lib/notificationStore';
+import { AlertsNavTabs } from '@/components/AlertsNavTabs';
 
 interface Props {
   initialNotifications: NotificationItem[];
@@ -52,6 +53,7 @@ export function NotificationsClient({ initialNotifications, initialUnreadCount }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <AlertsNavTabs />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2">

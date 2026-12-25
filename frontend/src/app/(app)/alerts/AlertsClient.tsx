@@ -29,6 +29,7 @@ import {
   acknowledgeAlert,
   sendTestEmailNotification,
 } from '@/lib/api';
+import { AlertsNavTabs } from '@/components/AlertsNavTabs';
 
 interface AlertsClientProps {
   initialAlerts: AlertItem[];
@@ -157,6 +158,7 @@ export function AlertsClient({
 
   return (
     <div className="space-y-6">
+      <AlertsNavTabs />
       {/* Top Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900 text-white shadow-sm">
         <div className="space-y-1">
