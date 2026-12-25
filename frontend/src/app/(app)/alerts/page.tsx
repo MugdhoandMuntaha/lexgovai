@@ -21,17 +21,19 @@ export default async function AlertsPage({ searchParams }: PageProps) {
 
   let initialAlerts: AlertItem[] = [];
   let userRole = 'member';
-  let channelsData: any = null;
+  let channelsData: Record<string, unknown> | null = null;
+  let emailStatus: import('@/lib/api').EmailNotificationStatus | null = null;
 
   const qs = new URLSearchParams();
   if (params.status) qs.set('status', params.status);
   if (params.severity) qs.set('severity', params.severity);
 
   try {
-    const [alertsRes, meRes, chRes] = await Promise.all([
+    const [alertsRes, meRes, chRes, emailStatusRes] = await Promise.all([
       fetch(`${apiBase}/alerts?${qs.toString()}`, { headers: authHeaders, cache: 'no-store' }),
       fetch(`${apiBase}/me`, { headers: authHeaders, cache: 'no-store' }),
       fetch(`${apiBase}/alerts/channels`, { headers: authHeaders, cache: 'no-store' }),
+      fetch(`${apiBase}/alerts/email/status`, { headers: authHeaders, cache: 'no-store' }),
     ]);
 
     if (alertsRes.ok) {
@@ -47,6 +49,10 @@ export default async function AlertsPage({ searchParams }: PageProps) {
     if (chRes.ok) {
       channelsData = await chRes.json();
     }
+
+    if (emailStatusRes.ok) {
+      emailStatus = await emailStatusRes.json();
+    }
   } catch (err) {
     console.error('Failed to load alerts on server:', err);
   }
@@ -56,6 +62,7 @@ export default async function AlertsPage({ searchParams }: PageProps) {
       initialAlerts={initialAlerts}
       userRole={userRole}
       channelsData={channelsData}
+      emailStatus={emailStatus}
       currentParams={params}
     />
   );

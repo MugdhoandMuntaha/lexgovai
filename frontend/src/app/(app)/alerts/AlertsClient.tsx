@@ -21,12 +21,28 @@ import {
   Sliders,
   Check,
 } from 'lucide-react';
-import { AlertItem, AlertDeliveryItem, acknowledgeAlert, getAlertDeliveries } from '@/lib/api';
+import {
+  AlertItem,
+  AlertDeliveryItem,
+  EmailNotificationStatus,
+  getAlertDeliveries,
+  acknowledgeAlert,
+  sendTestEmailNotification,
+} from '@/lib/api';
 
 interface AlertsClientProps {
   initialAlerts: AlertItem[];
   userRole: string;
-  channelsData: any;
+  channelsData: {
+    email?: {
+      address?: string;
+      verified?: boolean;
+      opted_out?: boolean;
+      smtp_status?: 'not_configured' | 'configured' | 'connection_error';
+      sender_masked?: string | null;
+    };
+  } | null;
+  emailStatus?: EmailNotificationStatus | null;
   currentParams: { status?: string; severity?: string };
 }
 
@@ -34,6 +50,7 @@ export function AlertsClient({
   initialAlerts,
   userRole,
   channelsData,
+  emailStatus,
   currentParams,
 }: AlertsClientProps) {
   const router = useRouter();
@@ -42,6 +59,42 @@ export function AlertsClient({
   const [deliveries, setDeliveries] = useState<AlertDeliveryItem[]>([]);
   const [loadingDeliveries, setLoadingDeliveries] = useState(false);
   const [ackingId, setAckingId] = useState<string | null>(null);
+  const [testEmailBusy, setTestEmailBusy] = useState(false);
+  const [testEmailMsg, setTestEmailMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const smtpStatus = emailStatus?.status || channelsData?.email?.smtp_status || 'not_configured';
+  const emailVerified = Boolean(channelsData?.email?.verified);
+
+  const handleQuickTestEmail = async () => {
+    setTestEmailBusy(true);
+    setTestEmailMsg(null);
+    try {
+      const res = await sendTestEmailNotification({ severity: 'high' });
+      if (res.status === 'sent' || res.status === 'smtp_accepted') {
+        setTestEmailMsg({
+          kind: 'ok',
+          text: `${res.status === 'sent' ? 'SENT' : 'SMTP Accepted'} via ${res.provider} (${res.recipient_masked || 'verified email'}). ${res.note || ''}`,
+        });
+      } else if (res.status === 'not_configured') {
+        setTestEmailMsg({
+          kind: 'err',
+          text: 'Email provider is Not Configured on the server.',
+        });
+      } else {
+        setTestEmailMsg({
+          kind: 'err',
+          text: res.error || 'Failed to send test email.',
+        });
+      }
+    } catch (err: unknown) {
+      setTestEmailMsg({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Failed to send test email.',
+      });
+    } finally {
+      setTestEmailBusy(false);
+    }
+  };
 
   const handleAcknowledge = async (alertId: string) => {
     setAckingId(alertId);
@@ -276,52 +329,91 @@ export function AlertsClient({
         <div className="space-y-6">
           {/* Quick Channels Health Widget */}
           <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Your Communication Channels</h3>
-            
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Communication Channels</h3>
+
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-indigo-600" />
-                  <div>
-                    <div className="font-semibold text-slate-800">Email Address</div>
-                    <div className="text-[11px] text-slate-600">{channelsData?.email?.address || 'Configured'}</div>
+              {/* Email Address (Gmail SMTP) */}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Mail className="w-4 h-4 text-[#0D6E6E] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900">Email Address</div>
+                      <div className="text-[11px] text-slate-600 truncate font-mono">
+                        {channelsData?.email?.address || 'Not set'}
+                      </div>
+                    </div>
                   </div>
+                  {smtpStatus === 'configured' ? (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5F4] text-[#0D6E6E] border border-[#B6DFDC]">
+                      Configured
+                    </span>
+                  ) : smtpStatus === 'connection_error' ? (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                      Connection Error
+                    </span>
+                  ) : (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      Not Configured
+                    </span>
+                  )}
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Active</span>
-              </div>
 
-              <div className="flex items-center justify-between text-xs p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-2">
-                  <Smartphone className="w-4 h-4 text-emerald-600" />
-                  <div>
-                    <div className="font-semibold text-slate-800">SMS Mobile (OTP)</div>
-                    <div className="text-[11px] text-slate-600">{channelsData?.sms?.address || 'Not verified'}</div>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                  <span className={`text-[11px] font-medium ${emailVerified ? 'text-[#0D6E6E]' : 'text-amber-700'}`}>
+                    {emailVerified ? 'Recipient verified' : 'Verification required'}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleQuickTestEmail}
+                      disabled={testEmailBusy || smtpStatus !== 'configured' || !emailVerified}
+                      className="px-2.5 py-1 rounded-lg bg-[#0D6E6E] hover:bg-[#0A5A5A] text-white text-[11px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>{testEmailBusy ? 'Sending...' : 'Test Email'}</span>
+                    </button>
+                    {!emailVerified && (
+                      <Link href="/settings/notifications" className="text-[11px] text-[#0D6E6E] font-semibold hover:underline">
+                        Verify
+                      </Link>
+                    )}
                   </div>
                 </div>
-                {channelsData?.sms?.verified ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Verified</span>
-                ) : (
-                  <Link href="/settings/notifications" className="text-[11px] text-indigo-600 font-bold hover:underline">
-                    Verify
-                  </Link>
+
+                {testEmailMsg && (
+                  <p className={`text-[11px] leading-snug ${testEmailMsg.kind === 'ok' ? 'text-[#0D6E6E]' : 'text-rose-700'}`}>
+                    {testEmailMsg.text}
+                  </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-xs p-3 rounded-2xl bg-slate-50 border border-slate-100">
+              {/* SMS Mobile — Coming Soon */}
+              <div className="flex items-center justify-between text-xs p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 opacity-80">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-emerald-500" />
+                  <Smartphone className="w-4 h-4 text-slate-400" />
                   <div>
-                    <div className="font-semibold text-slate-800">WhatsApp Business</div>
-                    <div className="text-[11px] text-slate-600">{channelsData?.whatsapp?.opted_in ? 'Opted in' : 'Opt-in needed'}</div>
+                    <div className="font-semibold text-slate-700">SMS Mobile</div>
+                    <div className="text-[11px] text-slate-500">Not active in Gmail-only MVP</div>
                   </div>
                 </div>
-                {channelsData?.whatsapp?.opted_in ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Opted In</span>
-                ) : (
-                  <Link href="/settings/notifications" className="text-[11px] text-indigo-600 font-bold hover:underline">
-                    Opt In
-                  </Link>
-                )}
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
+                  Coming Soon
+                </span>
+              </div>
+
+              {/* WhatsApp Business — Coming Soon */}
+              <div className="flex items-center justify-between text-xs p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 opacity-80">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-slate-400" />
+                  <div>
+                    <div className="font-semibold text-slate-700">WhatsApp Business</div>
+                    <div className="text-[11px] text-slate-500">Not active in Gmail-only MVP</div>
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
+                  Coming Soon
+                </span>
               </div>
             </div>
           </div>
@@ -349,26 +441,43 @@ export function AlertsClient({
                 <div className="py-6 text-center text-xs text-slate-600">No delivery attempts recorded yet.</div>
               ) : (
                 <div className="space-y-2">
-                  {deliveries.map((del) => (
-                    <div key={del.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-800 uppercase text-[11px]">{del.channel} ({del.provider})</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          del.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
-                          del.status === 'sent' ? 'bg-indigo-100 text-indigo-800' :
-                          'bg-rose-100 text-rose-800'
-                        }`}>
-                          {del.status}
-                        </span>
+                  {deliveries.map((del) => {
+                    const statusLabel =
+                      del.status === 'smtp_accepted'
+                        ? 'SMTP Accepted'
+                        : del.status === 'not_configured'
+                        ? 'Not Configured'
+                        : del.status === 'rate_limited'
+                        ? 'Rate Limited'
+                        : del.status;
+                    const badgeCls =
+                      del.status === 'delivered'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : del.status === 'smtp_accepted'
+                        ? 'bg-[#E8F5F4] text-[#0D6E6E]'
+                        : del.status === 'sent'
+                        ? 'bg-slate-200 text-slate-800'
+                        : del.status === 'not_configured' || del.status === 'rate_limited'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-800';
+                    return (
+                      <div key={del.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-800 uppercase text-[11px]">{del.channel} ({del.provider})</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}`}>
+                            {statusLabel}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          Attempt {del.attempt}
+                          {del.status === 'smtp_accepted' ? ' • Accepted by SMTP (inbox delivery not confirmed)' : ''}
+                        </div>
+                        {del.error_code && (
+                          <div className="text-[11px] text-rose-600 font-mono break-all">{del.error_code}</div>
+                        )}
                       </div>
-                      <div className="text-[11px] text-slate-600">
-                        Attempt {del.attempt} • Segments: {del.segments} • Cost: {del.cost_estimate} BDT
-                      </div>
-                      {del.error_code && (
-                        <div className="text-[11px] text-rose-600 font-mono">{del.error_code}</div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

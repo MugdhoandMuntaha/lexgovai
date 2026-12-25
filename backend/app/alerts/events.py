@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import html
+import os
 from typing import Any
 
 
@@ -250,6 +252,13 @@ def render_event_template(
 
     subject = title_map.get(event_type, "LexGOV AI Notification" if not is_bn else "লেক্সগভ এআই বিজ্ঞপ্তি")
     deep_link = p.get("link") or p.get("action_url") or "/alerts"
+    base_url = os.getenv("APP_BASE_URL", "http://localhost:3000").rstrip("/")
+    if deep_link.startswith("http://") or deep_link.startswith("https://"):
+        dashboard_url = deep_link
+    else:
+        path = deep_link if deep_link.startswith("/") else f"/{deep_link}"
+        dashboard_url = f"{base_url}{path}"
+    prefs_url = f"{base_url}/settings/notifications"
 
     # Compact body for SMS and Push notifications
     if channel in ("sms", "web_push"):
@@ -270,46 +279,128 @@ def render_event_template(
             f"*LexGOV AI Alert*\n\n"
             f"*{subject}*\n\n"
             f"{summary}\n\n"
-            f"🔗 View & Acknowledge: {deep_link}"
+            f"View & Acknowledge: {dashboard_url}"
         )
         return {"subject": subject, "body": body, "deep_link": deep_link}
 
-    # Standard In-App / Email text
-    summary = p.get("summary") or (
-        "অফিসিয়াল গেজেট বা পোর্টালে নতুন তথ্য শনাক্ত হয়েছে। অবিলম্বে পর্যালোচনা করুন।"
-        if is_bn
-        else "A new regulatory update or compliance action item has been detected. Please review."
+    # Standard In-App / Email text with structured compliance metadata
+    event_def = EVENT_CATALOG.get(event_type)
+    severity_raw = str(p.get("severity") or (event_def.default_severity.value if event_def else "medium")).upper()
+    company_name = str(p.get("company_name") or p.get("workspace_name") or "LexGOV Workspace")
+    summary = str(
+        p.get("summary")
+        or (
+            "অফিসিয়াল গেজেট বা পোর্টালে নতুন তথ্য শনাক্ত হয়েছে। অবিলম্বে পর্যালোচনা করুন।"
+            if is_bn
+            else "A new regulatory update or compliance action item has been detected. Please review."
+        )
     )
     affected_hint = p.get("affected_sops_hint")
     if affected_hint:
         summary += f"\n\nAffected SOPs: {affected_hint}"
 
-    html_body = f"""
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0f172a; line-height: 1.5;">
-        <div style="margin-bottom: 20px;">
-            <span style="font-size: 20px; font-weight: 800; color: #0f172a;">LexGOV <span style="color: #059669;">AI</span></span>
-            <span style="font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 9999px; margin-left: 8px; font-weight: 600; text-transform: uppercase;">{p.get('severity', 'Alert').upper()}</span>
-        </div>
-        <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 12px; color: #1e293b;">{subject}</h2>
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px; font-size: 14px; color: #334155;">
-            {summary.replace('\n', '<br>')}
-        </div>
-        <div style="margin-bottom: 24px;">
-            <a href="{deep_link}" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">
-                {'সতর্কতা দেখুন ও স্বীকার করুন' if is_bn else 'View & Acknowledge Alert'} &rarr;
-            </a>
-        </div>
-        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-        <div style="font-size: 11px; color: #64748b;">
-            © 2026 LexGOV AI Technologies Inc. Designed for Bangladeshi SME Compliance.<br>
-            <a href="/settings/notifications" style="color: #6366f1; text-decoration: none;">{'বিজ্ঞপ্তি পছন্দ পরিবর্তন করুন' if is_bn else 'Manage Notification Preferences'}</a>
-        </div>
-    </div>
-    """
+    default_action_map = {
+        "regulation_change_detected": "Review the official government document, assess company applicability, and check impacted SOPs.",
+        "law_amendment_watched": "Inspect the updated legal provision and confirm whether SOP updates or legal review are required.",
+        "deadline_reminder": "Verify completion status, upload required evidence, and submit before the due date.",
+        "high_risk_finding": "Open the compliance finding immediately, assign an owner, and initiate corrective action review.",
+        "finding_review_needed": "Complete human legal review before treating this interpretation as verified.",
+        "ack_overdue_escalation": "Acknowledge the overdue alert and escalate to the compliance owner or Managing Director.",
+        "source_blocked_or_failing": "Inspect the regulatory source monitor and retry or verify portal availability.",
+    }
+    action_required = str(
+        p.get("action_required")
+        or default_action_map.get(
+            event_type,
+            "Open the LexGOV AI dashboard to review details and take any required action."
+            if not is_bn
+            else "বিস্তারিত পর্যালোচনা এবং প্রয়োজনীয় পদক্ষেপ নিতে লেক্সগভ এআই ড্যাশবোর্ডে প্রবেশ করুন।",
+        )
+    )
+
+    if severity_raw == "CRITICAL":
+        sev_bg, sev_fg, sev_border = "#FEE2E2", "#991B1B", "#FCA5A5"
+    elif severity_raw == "HIGH":
+        sev_bg, sev_fg, sev_border = "#FEF3C7", "#92400E", "#FCD34D"
+    elif severity_raw == "MEDIUM":
+        sev_bg, sev_fg, sev_border = "#E8F5F4", "#0D6E6E", "#99D1CE"
+    else:
+        sev_bg, sev_fg, sev_border = "#F1F5F9", "#334155", "#CBD5E1"
+
+    plain_body = (
+        f"Company: {company_name}\n"
+        f"Severity: {severity_raw}\n"
+        f"Event: {subject}\n\n"
+        f"Summary:\n{summary}\n\n"
+        f"Action Required:\n{action_required}\n\n"
+        f"Dashboard Link:\n{dashboard_url}\n\n"
+        f"Manage Notification Preferences: {prefs_url}\n"
+        f"Note: Automated compliance alert from LexGOV AI. Verify statutory obligations against official government sources and qualified counsel."
+    )
+
+    esc_company = html.escape(company_name)
+    esc_subject = html.escape(subject)
+    esc_severity = html.escape(severity_raw)
+    esc_summary = html.escape(summary).replace("\n", "<br>")
+    esc_action = html.escape(action_required).replace("\n", "<br>")
+    esc_dashboard = html.escape(dashboard_url, quote=True)
+    esc_prefs = html.escape(prefs_url, quote=True)
+    cta_label = "সতর্কতা দেখুন ও স্বীকার করুন" if is_bn else "Open Alert in Dashboard"
+
+    html_body = f"""<!DOCTYPE html>
+<html lang="{'bn' if is_bn else 'en'}">
+<body style="margin:0;padding:0;background-color:#F4F6F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#111827;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="padding:20px 24px;border-bottom:1px solid #E2E8F0;background:#FFFFFF;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="font-size:18px;font-weight:700;color:#0F172A;letter-spacing:-0.01em;">
+                    LexGOV <span style="color:#0D6E6E;">AI</span>
+                  </td>
+                  <td align="right">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:0.04em;background:{sev_bg};color:{sev_fg};border:1px solid {sev_border};">{esc_severity}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;">
+              <p style="margin:0 0 6px;font-size:12px;font-weight:600;color:#64748B;">Company / Workspace: <span style="color:#0F172A;">{esc_company}</span></p>
+              <h1 style="margin:0 0 16px;font-size:18px;line-height:1.35;font-weight:700;color:#0F172A;">{esc_subject}</h1>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:16px;margin-bottom:16px;">
+                <p style="margin:0 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#475569;">Event Summary</p>
+                <p style="margin:0;font-size:14px;line-height:1.55;color:#1E293B;">{esc_summary}</p>
+              </div>
+              <div style="background:#E8F5F4;border:1px solid #B6DFDC;border-radius:8px;padding:16px;margin-bottom:24px;">
+                <p style="margin:0 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0D6E6E;">Action Required</p>
+                <p style="margin:0;font-size:14px;line-height:1.55;color:#134E4A;">{esc_action}</p>
+              </div>
+              <a href="{esc_dashboard}" style="display:inline-block;background:#0D6E6E;color:#FFFFFF;padding:11px 20px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;">{cta_label}</a>
+              <p style="margin:12px 0 0;font-size:12px;color:#64748B;word-break:break-all;">Direct link: <a href="{esc_dashboard}" style="color:#0D6E6E;text-decoration:underline;">{esc_dashboard}</a></p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;border-top:1px solid #E2E8F0;background:#F8FAFC;font-size:11px;line-height:1.5;color:#64748B;">
+              Automated compliance notification from LexGOV AI. Verify statutory obligations against official government sources and qualified legal counsel.<br>
+              <a href="{esc_prefs}" style="color:#0D6E6E;text-decoration:none;font-weight:600;">{'বিজ্ঞপ্তি পছন্দ পরিবর্তন করুন' if is_bn else 'Manage Notification Preferences'}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
 
     return {
         "subject": subject,
-        "body": summary,
+        "body": plain_body,
         "html_body": html_body,
         "deep_link": deep_link,
+        "dashboard_url": dashboard_url,
     }

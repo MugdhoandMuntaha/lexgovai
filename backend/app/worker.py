@@ -55,6 +55,7 @@ class Worker:
             "ingest_law_source": self.handle_ingest_law_source,
             "alert.dispatch": self.handle_alert_dispatch,
             "alert.deliver": self.handle_alert_deliver,
+            "alert.regulatory_intelligence": self.handle_alert_regulatory_intelligence,
             "alert.release_held": self.handle_alert_release_held,
             "alert.digest": self.handle_alert_digest,
             "alert.escalate": self.handle_alert_escalate,
@@ -519,6 +520,8 @@ class Worker:
 
             # Dispatch through Alert Center (multi-channel, compliance owners, ack tracking)
             try:
+                ws_row = self.db._fetchone("SELECT name FROM workspaces WHERE id = ?", (ws_id,))
+                company_name = ws_row["name"] if (ws_row and ws_row.get("name")) else "LexGOV Workspace"
                 router = self.get_alert_router()
                 router.dispatch_event(
                     workspace_id=ws_id,
@@ -526,16 +529,35 @@ class Worker:
                     entity_type="regulation",
                     entity_id=regulation_id,
                     payload={
+                        "company_name": company_name,
                         "law_title": regulation["title"],
                         "summary": change["summary"],
                         "change_id": change_id,
-                        "link": f"/regulations",
+                        "action_required": "Review the official regulatory document, confirm applicability, and check impacted SOPs.",
+                        "link": "/monitoring",
                         "domain_tag": "general",
                     },
                     version_hash=change.get("content_hash"),
                 )
             except Exception as e:
                 logger.warning(f"Failed to dispatch Alert Center event: {e}")
+
+            # Enqueue automated company-specific SOP regulatory intelligence email (Resend)
+            if not regulation.get("is_sample"):
+                try:
+                    self.db.enqueue_job(
+                        job_type="alert.regulatory_intelligence",
+                        payload={
+                            "workspace_id": ws_id,
+                            "source_id": change.get("source_id"),
+                            "trigger_event": "regulation_change_detected",
+                            "change_summary": change.get("summary"),
+                            "version_hash": change.get("content_hash"),
+                        },
+                        idempotency_key=f"reg_intel_job:{ws_id}:{change_id}",
+                    )
+                except Exception as e:
+                    logger.warning(f"Failed to enqueue regulatory intelligence email job: {e}")
 
             # Check automated_monitoring capability for Growth/Pro
             auto_level = plan.capabilities.get("automated_monitoring", "off")
@@ -659,6 +681,8 @@ class Worker:
 
                 # Dispatch through Alert Center
                 try:
+                    ws_row = self.db._fetchone("SELECT name FROM workspaces WHERE id = ?", (ws_id,))
+                    company_name = ws_row["name"] if (ws_row and ws_row.get("name")) else "LexGOV Workspace"
                     router = self.get_alert_router()
                     router.dispatch_event(
                         workspace_id=ws_id,
@@ -666,10 +690,12 @@ class Worker:
                         entity_type="deadline",
                         entity_id=dl_id,
                         payload={
+                            "company_name": company_name,
                             "title": dl["title"],
                             "days_left": lead,
                             "due_date": dl["due_date"],
                             "summary": body,
+                            "action_required": f"Complete and upload evidence for '{dl['title']}' before {dl['due_date']}.",
                             "link": link,
                         },
                     )
@@ -697,7 +723,27 @@ class Worker:
 
     def handle_alert_deliver(self, payload: dict[str, Any]) -> None:
         router = self.get_alert_router()
-        router.deliver_alert(payload["alert_id"])
+        router.deliver_alert(
+            payload["alert_id"],
+            attempt=int(payload.get("attempt", 1)),
+            recipient_email=payload.get("recipient_email"),
+        )
+
+    def handle_alert_regulatory_intelligence(self, payload: dict[str, Any]) -> None:
+        from .alerts.intelligence_email import dispatch_regulatory_intelligence_alert
+        res = dispatch_regulatory_intelligence_alert(
+            self.db,
+            workspace_id=payload["workspace_id"],
+            provision_id=payload.get("provision_id"),
+            source_id=payload.get("source_id"),
+            trigger_event=payload.get("trigger_event", "regulatory_update"),
+            change_summary=payload.get("change_summary"),
+            version_hash=payload.get("version_hash"),
+        )
+        logger.info(
+            "Regulatory intelligence email job for ws=%s: dispatched=%s skipped=%s class=%s",
+            payload["workspace_id"], res.get("dispatched"), res.get("skipped"), res.get("classification"),
+        )
 
     def handle_alert_release_held(self, payload: dict[str, Any]) -> None:
         router = self.get_alert_router()

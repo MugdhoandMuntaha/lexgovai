@@ -13,6 +13,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const currentUrl = headersList.get('x-current-path') || '';
   const isReauth = currentUrl.includes('reauth=1');
 
+  let isAuthenticated = false;
   if (session && !isReauth) {
     try {
       const apiBase = getServerApiBase();
@@ -23,12 +24,15 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         },
         cache: 'no-store',
       });
-      if (res.ok) {
-        redirect('/');
-      }
+      isAuthenticated = res.ok;
     } catch {
-      // If backend check fails or redirects, allow viewing login/signup
+      // Backend unreachable or check failed — let user view login/signup
+      isAuthenticated = false;
     }
+  }
+
+  if (isAuthenticated) {
+    redirect('/');
   }
 
   return (

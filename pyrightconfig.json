@@ -1,0 +1,19 @@
+{
+  "venvPath": "backend",
+  "venv": ".venv",
+  "extraPaths": [
+    "backend"
+  ],
+  "include": [
+    "backend/app",
+    "manage_users.py"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/.venv",
+    "**/.next",
+    "**/storage",
+    "**/__pycache__"
+  ],
+  "typeCheckingMode": "basic"
+}

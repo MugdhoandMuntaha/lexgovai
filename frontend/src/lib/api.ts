@@ -1104,7 +1104,20 @@ export interface AlertDeliveryItem {
   alert_id: string;
   channel: string;
   provider: string;
-  status: 'queued' | 'sent' | 'delivered' | 'read' | 'failed' | 'rejected';
+  status:
+    | 'queued'
+    | 'sending'
+    | 'smtp_accepted'
+    | 'sent'
+    | 'delivered'
+    | 'read'
+    | 'failed'
+    | 'bounced'
+    | 'complained'
+    | 'cancelled'
+    | 'rejected'
+    | 'rate_limited'
+    | 'not_configured';
   provider_message_id?: string | null;
   error_code?: string | null;
   segments: number;
@@ -1163,12 +1176,262 @@ export function updateAlertPreferences(preferences: Array<{ event_type: string; 
   );
 }
 
+export interface EmailNotificationStatus {
+  status: 'not_configured' | 'configured' | 'connection_error';
+  provider: string;
+  api_authenticated?: boolean | null;
+  sender_identity?: string | null;
+  sender_masked: string | null;
+  sender_domain?: string | null;
+  domain_verified?: boolean;
+  domain_status?: 'verified' | 'sandbox_only' | 'unverified_domain' | 'pending_check' | 'not_configured' | 'error';
+  verified_domains?: string[];
+  warning?: string | null;
+  smtp_host?: string;
+  smtp_port?: number;
+  auth_method?: string;
+  connection_verified?: boolean;
+  error?: string | null;
+  delivery_summary?: {
+    queued: number;
+    sending: number;
+    sent: number;
+    smtp_accepted: number;
+    delivered: number;
+    failed: number;
+    bounced: number;
+    complained: number;
+    rate_limited: number;
+    last_successful_delivery: string | null;
+    last_failed_delivery: string | null;
+  };
+  channels_availability?: {
+    email: string;
+    sms: string;
+    whatsapp: string;
+  };
+}
+
+export interface WorkspaceEmailRecipient {
+  id: string;
+  workspace_id: string;
+  email: string;
+  label: string;
+  recipient_type: 'company' | 'primary' | 'additional';
+  categories: string[];
+  frequency: 'immediate' | 'daily_digest' | 'weekly_digest';
+  critical_immediate: boolean;
+  verified: boolean;
+  verified_at: string | null;
+  opted_out: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmailHistoryItem {
+  id: string;
+  alert_id: string;
+  event_type: string;
+  severity: string;
+  provider: string;
+  status: string;
+  provider_message_id: string | null;
+  error_code: string | null;
+  attempt: number;
+  recipient_name: string | null;
+  recipient_masked: string | null;
+  subject?: string | null;
+  related_regulation?: string | null;
+  related_company?: string | null;
+  related_sop?: string | null;
+  sent_at?: string | null;
+  delivered_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export function getUserAlertChannels(): Promise<{
-  email: { address: string; verified: boolean; opted_out: boolean };
-  sms?: { address: string; verified: boolean; opted_out: boolean; locale: string } | null;
-  whatsapp?: { address: string; verified: boolean; opted_in: boolean; opted_out: boolean } | null;
+  email: {
+    address: string;
+    raw_hint?: string;
+    verified: boolean;
+    opted_out: boolean;
+    smtp_status?: 'not_configured' | 'configured' | 'connection_error';
+    sender_masked?: string | null;
+    provider?: string;
+  };
+  sms?: { status?: string; available?: boolean; address?: string | null; verified?: boolean; opted_out?: boolean; locale?: string } | null;
+  whatsapp?: { status?: string; available?: boolean; address?: string | null; verified?: boolean; opted_in?: boolean; opted_out?: boolean } | null;
 }> {
   return request('/alerts/channels', undefined, 'Failed to fetch channels');
+}
+
+export function getEmailNotificationStatus(probe = false): Promise<EmailNotificationStatus> {
+  return request(
+    `/alerts/email/status${probe ? '?probe=true' : ''}`,
+    undefined,
+    'Failed to check email provider status',
+  );
+}
+
+export function listWorkspaceEmailRecipients(): Promise<{
+  recipients: WorkspaceEmailRecipient[];
+  count: number;
+}> {
+  return request('/alerts/recipients', undefined, 'Failed to load company email recipients');
+}
+
+export function createWorkspaceEmailRecipient(data: {
+  email: string;
+  label: string;
+  recipient_type: 'company' | 'primary' | 'additional';
+  categories: string[];
+  frequency: 'immediate' | 'daily_digest' | 'weekly_digest';
+  critical_immediate: boolean;
+}): Promise<{ recipient: WorkspaceEmailRecipient }> {
+  return request(
+    '/alerts/recipients',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+    'Failed to add company email recipient',
+  );
+}
+
+export function updateWorkspaceEmailRecipient(
+  recipientId: string,
+  data: Partial<{
+    email: string;
+    label: string;
+    recipient_type: 'company' | 'primary' | 'additional';
+    categories: string[];
+    frequency: 'immediate' | 'daily_digest' | 'weekly_digest';
+    critical_immediate: boolean;
+    opted_out: boolean;
+  }>,
+): Promise<{ recipient: WorkspaceEmailRecipient }> {
+  return request(
+    `/alerts/recipients/${encodeURIComponent(recipientId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+    'Failed to update company email recipient',
+  );
+}
+
+export function deleteWorkspaceEmailRecipient(recipientId: string): Promise<{ ok: boolean }> {
+  return request(
+    `/alerts/recipients/${encodeURIComponent(recipientId)}`,
+    { method: 'DELETE' },
+    'Failed to remove company email recipient',
+  );
+}
+
+export function requestWorkspaceRecipientVerification(recipientId: string): Promise<{
+  status: string;
+  masked_email: string;
+  provider?: string;
+  provider_message_id?: string | null;
+  error?: string | null;
+  note?: string | null;
+}> {
+  return request(
+    `/alerts/recipients/${encodeURIComponent(recipientId)}/verify/request`,
+    { method: 'POST' },
+    'Failed to send verification code',
+  );
+}
+
+export function confirmWorkspaceRecipientVerification(recipientId: string, code: string): Promise<{
+  status: string;
+  recipient: WorkspaceEmailRecipient;
+}> {
+  return request(
+    `/alerts/recipients/${encodeURIComponent(recipientId)}/verify/confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    },
+    'Failed to verify recipient email',
+  );
+}
+
+export function requestEmailVerification(email?: string): Promise<{
+  status: string;
+  masked_email: string;
+  provider?: string;
+  provider_message_id?: string | null;
+  expires_in_seconds?: number;
+  error?: string | null;
+  note?: string | null;
+}> {
+  return request(
+    '/alerts/email/verify/request',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email || null }),
+    },
+    'Failed to request email verification code',
+  );
+}
+
+export function confirmEmailVerification(email: string, code: string): Promise<{
+  status: string;
+  masked_email: string;
+}> {
+  return request(
+    '/alerts/email/verify/confirm',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code }),
+    },
+    'Failed to verify email address',
+  );
+}
+
+export function sendTestEmailNotification(data?: {
+  recipient_email?: string;
+  recipient_id?: string;
+  severity?: string;
+}): Promise<{
+  status: string;
+  delivery_stage?: string;
+  provider: string;
+  domain_status?: string | null;
+  recipient_masked: string | null;
+  provider_message_id: string | null;
+  error: string | null;
+  error_code?: string | null;
+  alert_id: string;
+  note: string | null;
+}> {
+  return request(
+    '/alerts/email/test',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data || {}),
+    },
+    'Failed to send test email',
+  );
+}
+
+export function getEmailNotificationHistory(limit = 50): Promise<{
+  history: EmailHistoryItem[];
+  count: number;
+}> {
+  return request(
+    `/alerts/email/history?limit=${limit}`,
+    undefined,
+    'Failed to load email notification history',
+  );
 }
 
 export function requestPhoneOtp(phoneNumber: string): Promise<{ status: string; masked_phone: string }> {

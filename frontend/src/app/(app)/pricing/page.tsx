@@ -41,6 +41,7 @@ export default function PricingPage() {
   const [plans, setPlans] = useState<PlanItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [actionPlanId, setActionPlanId] = useState<PlanId | null>(null);
 
   useEffect(() => {
@@ -74,14 +75,21 @@ export default function PricingPage() {
       return;
     }
     setActionPlanId(planId);
+    setSuccessMsg(null);
+    setError(null);
     try {
       const res = await createCheckout(planId);
       await refresh();
-      if (res.checkout_url && !res.checkout_url.includes('mock=true')) {
+      const targetPlan = plans.find((p) => p.id === planId);
+      if (res.status === 'completed') {
+        setSuccessMsg(
+          `Subscription updated to ${targetPlan?.name || planId} successfully. Your plan is now active and saved.`,
+        );
+      } else if (res.checkout_url && !res.checkout_url.includes('mock=true')) {
         window.location.assign(res.checkout_url);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Checkout failed');
+      setError(err instanceof Error ? err.message : 'Checkout failed');
     } finally {
       setActionPlanId(null);
     }
@@ -133,6 +141,12 @@ export default function PricingPage() {
           Start with a free compliance roadmap or scale up to multi-agent SOP benchmarking,
           source-verified audit reporting, and team review workflows.
         </p>
+
+        {successMsg && (
+          <div className="mx-auto max-w-xl rounded-2xl border border-[#b6dfdc] bg-[#e8f5f4] px-4 py-3 text-sm font-medium text-[#0d6e6e]">
+            {successMsg}
+          </div>
+        )}
       </div>
 
       {/* 4-Column Plan Cards */}

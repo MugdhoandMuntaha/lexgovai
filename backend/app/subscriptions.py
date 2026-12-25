@@ -5,19 +5,87 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from .db import Database, utcnow
+from .db import Database
 from .plans import PlanId, get_plan
+from . import pg_store
 
 
 class SubscriptionService:
     def __init__(self, db: Database):
         self._db = db
 
+    def _owner_email(self, workspace_id: str) -> str | None:
+        row = self._db._fetchone(
+            """
+            SELECT u.email
+            FROM memberships m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.workspace_id = ?
+            ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.created_at ASC
+            LIMIT 1
+            """,
+            (workspace_id,),
+        )
+        return str(row["email"]).strip().lower() if (row and row.get("email")) else None
+
+    def _upsert_local_from_durable(self, workspace_id: str, durable: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        period_start = durable.get("period_start") or now.isoformat(timespec="seconds")
+        period_end = durable.get("period_end") or (now + timedelta(days=30)).isoformat(timespec="seconds")
+        plan_id = str(durable.get("plan_id") or "free")
+        status = str(durable.get("status") or "active")
+        cancel_at_end = bool(durable.get("cancel_at_period_end"))
+
+        sub = self._db.get_subscription(workspace_id)
+        if sub:
+            self._db.update_subscription(
+                workspace_id=workspace_id,
+                plan_id=plan_id,
+                status=status,
+                period_start=period_start,
+                period_end=period_end,
+                cancel_at_period_end=cancel_at_end,
+            )
+        else:
+            self._db.create_subscription(
+                workspace_id=workspace_id,
+                plan_id=plan_id,
+                status=status,
+                period_start=period_start,
+                period_end=period_end,
+                cancel_at_period_end=cancel_at_end,
+            )
+        return self._db.get_subscription(workspace_id)  # type: ignore[return-value]
+
+    def sync_from_durable(self, workspace_id: str) -> dict[str, Any]:
+        """Hydrates local SQLite subscription from durable Supabase Postgres if present."""
+        owner_email = self._owner_email(workspace_id)
+        if owner_email:
+            durable = pg_store.load_subscription(owner_email)
+            if durable:
+                local = self._db.get_subscription(workspace_id)
+                if (
+                    not local
+                    or local.get("plan_id") != durable.get("plan_id")
+                    or local.get("status") != durable.get("status")
+                    or bool(local.get("cancel_at_period_end")) != bool(durable.get("cancel_at_period_end"))
+                ):
+                    return self._upsert_local_from_durable(workspace_id, durable)
+                return local
+        return self.ensure_free_subscription(workspace_id)
+
     def ensure_free_subscription(self, workspace_id: str) -> dict[str, Any]:
-        """Ensures a workspace has an active subscription record (defaults to free)."""
+        """Ensures a workspace has an active subscription record, restoring durable plan before defaulting to free."""
         sub = self._db.get_subscription(workspace_id)
         if sub:
             return sub
+
+        # Check durable Supabase Postgres FIRST so serverless cold starts never overwrite a paid plan with free
+        owner_email = self._owner_email(workspace_id)
+        if owner_email:
+            durable = pg_store.load_subscription(owner_email)
+            if durable:
+                return self._upsert_local_from_durable(workspace_id, durable)
 
         now = datetime.now(timezone.utc)
         period_start = now.isoformat(timespec="seconds")
@@ -83,6 +151,16 @@ class SubscriptionService:
             new_status="active",
             metadata={"upgraded_at": period_start, "next_renewal": period_end},
         )
+        owner_email = self._owner_email(workspace_id)
+        if owner_email:
+            pg_store.save_subscription(
+                user_email=owner_email,
+                plan_id=new_plan_id,
+                status="active",
+                period_start=period_start,
+                period_end=period_end,
+                cancel_at_period_end=False,
+            )
         return self._db.get_subscription(workspace_id)  # type: ignore[return-value]
 
     change_plan = upgrade_plan
@@ -112,10 +190,17 @@ class SubscriptionService:
             new_status=sub["status"],
             metadata={"cancels_at": sub["period_end"]},
         )
+        owner_email = self._owner_email(workspace_id)
+        if owner_email:
+            pg_store.save_subscription(
+                user_email=owner_email,
+                plan_id=sub["plan_id"],
+                status=sub["status"],
+                period_start=sub["period_start"],
+                period_end=sub["period_end"],
+                cancel_at_period_end=True,
+            )
         return self._db.get_subscription(workspace_id)  # type: ignore[return-value]
-
-    change_plan = upgrade_plan
-    provision_free_subscription = ensure_free_subscription
 
     def check_period_expiry(self, workspace_id: str) -> None:
         """Called periodically or on request to rollover or demote expired subscriptions."""

@@ -1,4 +1,5 @@
 import React from 'react';
+import { EmailHistoryItem, EmailNotificationStatus, WorkspaceEmailRecipient } from '@/lib/api';
 import { getServerApiBase, getAuthHeaders } from '@/lib/serverApi';
 import { NotificationsSettingsClient } from './NotificationsSettingsClient';
 
@@ -11,12 +12,18 @@ export default async function NotificationsSettingsPage() {
 
   let initialPreferences: Record<string, Record<string, boolean>> = {};
   let catalog: string[] = [];
-  let channelsData: any = null;
+  let channelsData: React.ComponentProps<typeof NotificationsSettingsClient>['initialChannels'] = null;
+  let emailStatus: EmailNotificationStatus | null = null;
+  let emailHistory: EmailHistoryItem[] = [];
+  let recipients: WorkspaceEmailRecipient[] = [];
 
   try {
-    const [prefsRes, channelsRes] = await Promise.all([
+    const [prefsRes, channelsRes, emailStatusRes, emailHistoryRes, recipientsRes] = await Promise.all([
       fetch(`${apiBase}/alerts/preferences`, { headers: authHeaders, cache: 'no-store' }),
       fetch(`${apiBase}/alerts/channels`, { headers: authHeaders, cache: 'no-store' }),
+      fetch(`${apiBase}/alerts/email/status`, { headers: authHeaders, cache: 'no-store' }),
+      fetch(`${apiBase}/alerts/email/history?limit=25`, { headers: authHeaders, cache: 'no-store' }),
+      fetch(`${apiBase}/alerts/recipients`, { headers: authHeaders, cache: 'no-store' }),
     ]);
 
     if (prefsRes.ok) {
@@ -28,6 +35,20 @@ export default async function NotificationsSettingsPage() {
     if (channelsRes.ok) {
       channelsData = await channelsRes.json();
     }
+
+    if (emailStatusRes.ok) {
+      emailStatus = await emailStatusRes.json();
+    }
+
+    if (emailHistoryRes.ok) {
+      const hData = await emailHistoryRes.json();
+      emailHistory = hData.history || [];
+    }
+
+    if (recipientsRes.ok) {
+      const rData = await recipientsRes.json();
+      recipients = rData.recipients || [];
+    }
   } catch (err) {
     console.error('Failed to load notification settings on server:', err);
   }
@@ -37,6 +58,9 @@ export default async function NotificationsSettingsPage() {
       initialPreferences={initialPreferences}
       catalog={catalog}
       initialChannels={channelsData}
+      initialEmailStatus={emailStatus}
+      initialEmailHistory={emailHistory}
+      initialRecipients={recipients}
     />
   );
 }

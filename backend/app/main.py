@@ -365,7 +365,8 @@ def create_app(
             full_name = user_metadata.get("full_name") or payload.get("name")
             user, is_new = svc.db.get_or_create_supabase_user(sub, email, full_name)
             if is_new:
-                ws_name = f"{user.get('full_name') or user['email'].split('@')[0]}'s Workspace"
+                company_meta = str(user_metadata.get("company_name") or "").strip()
+                ws_name = company_meta or f"{user.get('full_name') or user['email'].split('@')[0]}'s Workspace"
                 workspace = svc.db.create_workspace(ws_name)
                 svc.db.create_membership(user["id"], workspace["id"], role="owner")
                 svc.subscriptions.ensure_free_subscription(workspace["id"])
@@ -429,6 +430,12 @@ def create_app(
         if not ws:
             raise HTTPException(status_code=404, detail="Workspace not found for this user.")
 
+        # Hydrate durable subscription from Supabase Postgres across Vercel serverless instances
+        try:
+            svc.subscriptions.sync_from_durable(ws["id"])
+        except Exception as err:
+            logger.warning(f"Could not sync durable subscription for workspace {ws['id']}: {err}")
+
         # Annotate with effective role and freeze state according to plan seat limits
         members = svc.db.list_workspace_members(ws["id"])
         seat_limit = svc.entitlements.limit(ws["id"], "team_members")
@@ -464,6 +471,10 @@ def create_app(
     def require_capability(capability: str, min_level: str) -> Callable:
         def dependency(workspace: dict[str, Any] = Depends(get_current_workspace)) -> dict[str, Any]:
             ws_id = workspace["id"]
+            try:
+                svc.subscriptions.sync_from_durable(ws_id)
+            except Exception as err:
+                logger.warning(f"Could not sync durable subscription in require_capability: {err}")
             if not svc.entitlements.has_at_least(ws_id, capability, min_level):
                 cur_plan = svc.entitlements.get_workspace_plan_id(ws_id)
                 req_plan = next_plan_with_capability(capability, min_level) or "professional"
@@ -554,7 +565,21 @@ def create_app(
         workspace = svc.db.create_workspace(ws_name)
         svc.db.create_membership(user["id"], workspace["id"], role="owner")
 
-        sub = svc.subscriptions.ensure_free_subscription(workspace["id"])
+        sub = svc.subscriptions.sync_from_durable(workspace["id"])
+
+        try:
+            from . import pg_store
+            pg_store.save_user(
+                email=user["email"],
+                user_id=user["id"],
+                password_hash=user["password_hash"],
+                salt=user["salt"],
+                full_name=user.get("full_name"),
+                workspace_name=workspace["name"],
+                is_platform_admin=bool(user.get("is_platform_admin")),
+            )
+        except Exception as err:
+            logger.warning(f"Could not persist login user durably: {err}")
 
         session_id = auth.generate_session_token(
             user_id=user["id"],
@@ -610,6 +635,25 @@ def create_app(
             )
 
         user = svc.db.get_user_by_email(body.email)
+        if not user:
+            # Hydrate legacy email/password account from durable Supabase Postgres after cold start
+            try:
+                from . import pg_store
+                dur_user = pg_store.load_user(body.email)
+                if dur_user:
+                    user = svc.db.create_user(
+                        dur_user["email"],
+                        dur_user["password_hash"],
+                        dur_user["salt"],
+                        full_name=dur_user.get("full_name"),
+                    )
+                    ws_name = dur_user.get("workspace_name") or f"{user['email'].split('@')[0]}'s Workspace"
+                    ws_new = svc.db.create_workspace(ws_name)
+                    svc.db.create_membership(user["id"], ws_new["id"], role="owner")
+                    if dur_user.get("is_platform_admin"):
+                        svc.db.set_platform_admin(user["id"], is_admin=True)
+            except Exception as err:
+                logger.warning(f"Could not hydrate durable user during login: {err}")
         if not user or not auth.verify_password(body.password, user["salt"], user["password_hash"]):
             auth.login_limiter.record_failure(ip_key)
             auth.login_limiter.record_failure(email_key)
@@ -631,7 +675,21 @@ def create_app(
             workspace = mem
             role = mem["role"]
 
-        sub = svc.subscriptions.ensure_free_subscription(workspace["id"])
+        sub = svc.subscriptions.sync_from_durable(workspace["id"])
+
+        try:
+            from . import pg_store
+            pg_store.save_user(
+                email=user["email"],
+                user_id=user["id"],
+                password_hash=user["password_hash"],
+                salt=user["salt"],
+                full_name=user.get("full_name"),
+                workspace_name=workspace["name"],
+                is_platform_admin=bool(user.get("is_platform_admin")),
+            )
+        except Exception as err:
+            logger.warning(f"Could not persist login user durably: {err}")
 
         session_id = auth.generate_session_token(
             user_id=user["id"],
@@ -815,7 +873,7 @@ def create_app(
 
     @protected_router.get("/me", response_model=MeResponse)
     def get_me(user: dict[str, Any] = Depends(get_current_user), workspace: dict[str, Any] = Depends(get_current_workspace)):
-        sub = svc.subscriptions.ensure_free_subscription(workspace["id"])
+        sub = svc.subscriptions.sync_from_durable(workspace["id"])
         plan_id = svc.entitlements.get_workspace_plan_id(workspace["id"])
         plan = svc.entitlements.get_workspace_plan(workspace["id"])
 
@@ -1227,6 +1285,8 @@ def create_app(
             score = plan_obj.get("impact_score", 0)
             urgency = str(plan_obj.get("urgency", "low")).lower()
             plan_id = plan_obj.get("id", "")
+            ws_row = svc.db._fetchone("SELECT name FROM workspaces WHERE id = ?", (ws_id,))
+            company_name = ws_row["name"] if (ws_row and ws_row.get("name")) else "LexGOV Workspace"
             if score >= 70 or urgency in ("high", "critical"):
                 router.dispatch_event(
                     workspace_id=ws_id,
@@ -1234,7 +1294,10 @@ def create_app(
                     entity_type="action_plan",
                     entity_id=plan_id,
                     payload={
+                        "company_name": company_name,
                         "finding_title": f"High Impact Non-Compliance ({score}/100, Urgency: {urgency})",
+                        "summary": f"Compliance analysis identified a high-impact gap with score {score}/100 (urgency: {urgency}).",
+                        "action_required": "Open the action plan immediately, assign a responsible SME role, and initiate human legal review.",
                         "impact_score": score,
                         "urgency": urgency,
                         "link": f"/action-plan/{plan_id}",
@@ -1928,6 +1991,22 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(ke))
         except ValueError as ve:
             raise HTTPException(status_code=400, detail=str(ve))
+
+        # Automatically enqueue company-specific regulatory intelligence email when a provision is human-VERIFIED
+        if new_status == "VERIFIED":
+            try:
+                svc.db.enqueue_job(
+                    job_type="alert.regulatory_intelligence",
+                    payload={
+                        "workspace_id": workspace["id"],
+                        "provision_id": provision_id,
+                        "trigger_event": "provision_verified",
+                        "version_hash": str(updated.get("document_version") or "v1"),
+                    },
+                    idempotency_key=f"reg_intel_verified:{workspace['id']}:{provision_id}:v{updated.get('document_version') or 1}",
+                )
+            except Exception as e:
+                logger.warning(f"Could not enqueue regulatory intelligence email for verified provision: {e}")
 
         logs = svc.db.list_provision_review_logs(provision_id)
         return {"ok": True, "provision": updated, "review_logs": logs}

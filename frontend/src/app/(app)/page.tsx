@@ -26,7 +26,15 @@ import { LegalDisclaimer } from '@/components/LegalDisclaimer';
 import { BrandLogo, BrandMark } from '@/components/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 
-const WORKSPACE_NAV = [
+const WORKSPACE_NAV: Array<{
+  group: string;
+  items: Array<{
+    label: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string }>;
+    active?: boolean;
+  }>;
+}> = [
   { group: 'Overview', items: [{ label: 'Dashboard', href: '/', icon: LayoutDashboard, active: true }] },
   {
     group: 'Compliance',

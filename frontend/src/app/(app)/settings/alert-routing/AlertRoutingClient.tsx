@@ -209,33 +209,53 @@ export function AlertRoutingClient({
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[10px] text-slate-500 uppercase font-bold">Total Alerts Dispatched</div>
-          <div className="text-xl font-extrabold text-slate-900 mt-1">
-            {initialStats.total_alerts ?? 0}
+      {/* Stats Cards — honest separation of SMTP Accepted vs Delivered */}
+      {(() => {
+        const channels = Object.values(initialStats || {}) as Array<Record<string, number | undefined>>;
+        const emailStats = (initialStats?.email || {}) as Record<string, number | undefined>;
+        const smtpAccepted = Number(emailStats.smtp_accepted || 0);
+        const delivered = channels.reduce((acc, c) => acc + Number(c?.delivered || 0), 0);
+        const failed = channels.reduce(
+          (acc, c) => acc + Number(c?.failed || 0) + Number(c?.rate_limited || 0) + Number(c?.not_configured || 0),
+          0,
+        );
+        const total = channels.reduce(
+          (acc, c) =>
+            acc +
+            Number(c?.smtp_accepted || 0) +
+            Number(c?.sent || 0) +
+            Number(c?.delivered || 0) +
+            Number(c?.failed || 0) +
+            Number(c?.rate_limited || 0) +
+            Number(c?.not_configured || 0),
+          0,
+        );
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+              <div className="text-[10px] text-slate-500 uppercase font-bold">Total Delivery Attempts</div>
+              <div className="text-xl font-extrabold text-slate-900 mt-1">{total}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+              <div className="text-[10px] text-slate-500 uppercase font-bold">Email Sent (Accepted)</div>
+              <div className="text-xl font-extrabold text-[#0D6E6E] mt-1">
+                {Number(emailStats.sent || 0) + Number(emailStats.smtp_accepted || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Not confirmed inbox delivery</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+              <div className="text-[10px] text-slate-500 uppercase font-bold">Confirmed Delivered</div>
+              <div className="text-xl font-extrabold text-emerald-700 mt-1">{delivered}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+              <div className="text-[10px] text-slate-500 uppercase font-bold">Failed / Bounced</div>
+              <div className="text-xl font-extrabold text-rose-700 mt-1">
+                {failed + Number(emailStats.bounced || 0) + Number(emailStats.complained || 0)}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[10px] text-slate-500 uppercase font-bold">Delivered</div>
-          <div className="text-xl font-extrabold text-emerald-600 mt-1">
-            {initialStats.delivered ?? 0}
-          </div>
-        </div>
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[10px] text-slate-500 uppercase font-bold">Pending / Held (Quiet Hours)</div>
-          <div className="text-xl font-extrabold text-amber-600 mt-1">
-            {initialStats.held ?? 0}
-          </div>
-        </div>
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[10px] text-slate-500 uppercase font-bold">Acknowledged</div>
-          <div className="text-xl font-extrabold text-indigo-600 mt-1">
-            {initialStats.acknowledged ?? 0}
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Compliance Owners Assignment Table */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
@@ -531,9 +551,9 @@ export function AlertRoutingClient({
                   className="w-full mt-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="in_app">In-App Notification</option>
-                  <option value="email">Email (SMTP / SES)</option>
-                  <option value="sms">SMS Gateway (SSL Wireless / Generic)</option>
-                  <option value="whatsapp">WhatsApp Business (Meta Cloud)</option>
+                  <option value="email">Email (Gmail SMTP)</option>
+                  <option value="sms" disabled>SMS Gateway (Coming Soon)</option>
+                  <option value="whatsapp" disabled>WhatsApp Business (Coming Soon)</option>
                 </select>
               </div>
               <div>

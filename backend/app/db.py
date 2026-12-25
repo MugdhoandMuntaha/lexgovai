@@ -1255,6 +1255,46 @@ class Database:
             self._conn.commit()
             current_ver = 13
 
+        if current_ver < 14:
+            # Schema V14: Resend Company Email Registration & Extended Delivery Tracking
+            self._conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS workspace_email_recipients (
+                    id TEXT PRIMARY KEY,
+                    workspace_id TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    label TEXT NOT NULL DEFAULT 'Company Contact',
+                    recipient_type TEXT NOT NULL DEFAULT 'additional',
+                    categories_json TEXT NOT NULL DEFAULT '["regulatory_updates","sop_gaps","deadlines","critical_findings"]',
+                    frequency TEXT NOT NULL DEFAULT 'immediate',
+                    critical_immediate INTEGER NOT NULL DEFAULT 1,
+                    verified_at TEXT,
+                    opted_out_at TEXT,
+                    created_by TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(workspace_id, email)
+                );
+                CREATE INDEX IF NOT EXISTS idx_ws_email_recipients_ws ON workspace_email_recipients(workspace_id);
+                """
+            )
+            ad_cols = {c[1] for c in self._conn.execute("PRAGMA table_info(alert_deliveries)").fetchall()}
+            for col_name, col_def in (
+                ("recipient_email", "TEXT"),
+                ("subject", "TEXT"),
+                ("related_regulation", "TEXT"),
+                ("related_company", "TEXT"),
+                ("related_sop", "TEXT"),
+                ("sent_at", "TEXT"),
+                ("delivered_at", "TEXT"),
+            ):
+                if col_name not in ad_cols:
+                    self._conn.execute(f"ALTER TABLE alert_deliveries ADD COLUMN {col_name} {col_def}")
+
+            self._conn.execute("INSERT INTO schema_version VALUES (14, ?)", (utcnow(),))
+            self._conn.commit()
+            current_ver = 14
+
         self._seed_regulations()
 
     def _seed_regulations(self) -> None:
@@ -3988,14 +4028,28 @@ class Database:
         cost_estimate: float = 0.0,
         attempt: int = 1,
         delivery_id: str | None = None,
+        recipient_email: str | None = None,
+        subject: str | None = None,
+        related_regulation: str | None = None,
+        related_company: str | None = None,
+        related_sop: str | None = None,
+        sent_at: str | None = None,
     ) -> dict[str, Any]:
         did = delivery_id or new_id()
         now = utcnow()
+        effective_sent_at = sent_at or (now if status in ("sent", "smtp_accepted") else None)
         with self._lock:
             self._conn.execute(
-                "INSERT INTO alert_deliveries (id, alert_id, channel, provider, status, provider_message_id, error_code, segments, cost_estimate, attempt, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (did, alert_id, channel, provider, status, provider_message_id, error_code, segments, cost_estimate, attempt, now, now),
+                "INSERT INTO alert_deliveries "
+                "(id, alert_id, channel, provider, status, provider_message_id, error_code, segments, cost_estimate, attempt, "
+                "recipient_email, subject, related_regulation, related_company, related_sop, sent_at, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    did, alert_id, channel, provider, status, provider_message_id, error_code,
+                    segments, cost_estimate, attempt,
+                    recipient_email, subject, related_regulation, related_company, related_sop,
+                    effective_sent_at, now, now,
+                ),
             )
             self._conn.commit()
         return self._fetchone("SELECT * FROM alert_deliveries WHERE id = ?", (did,))  # type: ignore[return-value]
@@ -4008,17 +4062,25 @@ class Database:
         error_code: str | None = None,
     ) -> None:
         now = utcnow()
+        sets = ["status = ?", "error_code = ?", "updated_at = ?"]
+        params: list[Any] = [status, error_code, now]
+        if provider_message_id:
+            sets.append("provider_message_id = ?")
+            params.append(provider_message_id)
+        if status in ("sent", "smtp_accepted"):
+            sets.append("sent_at = COALESCE(sent_at, ?)")
+            params.append(now)
+        if status == "delivered":
+            sets.append("delivered_at = ?")
+            params.append(now)
+            sets.append("sent_at = COALESCE(sent_at, ?)")
+            params.append(now)
+        params.append(delivery_id)
         with self._lock:
-            if provider_message_id:
-                self._conn.execute(
-                    "UPDATE alert_deliveries SET status = ?, provider_message_id = ?, error_code = ?, updated_at = ? WHERE id = ?",
-                    (status, provider_message_id, error_code, now, delivery_id),
-                )
-            else:
-                self._conn.execute(
-                    "UPDATE alert_deliveries SET status = ?, error_code = ?, updated_at = ? WHERE id = ?",
-                    (status, error_code, now, delivery_id),
-                )
+            self._conn.execute(
+                f"UPDATE alert_deliveries SET {', '.join(sets)} WHERE id = ?",
+                tuple(params),
+            )
             self._conn.commit()
 
     def get_alert_deliveries(self, alert_id: str) -> list[dict[str, Any]]:
@@ -4034,16 +4096,290 @@ class Database:
         """
         rows = self._fetchall(sql, (workspace_id,))
         by_channel: dict[str, Any] = {}
+        tracked_statuses = (
+            "queued", "sending", "smtp_accepted", "sent", "delivered",
+            "failed", "bounced", "complained", "cancelled", "rejected",
+            "rate_limited", "not_configured",
+        )
         for r in rows:
             ch = r["channel"]
             if ch not in by_channel:
-                by_channel[ch] = {"sent": 0, "delivered": 0, "failed": 0, "cost": 0.0, "segments": 0}
-            st = r["status"]
-            if st in ("sent", "delivered", "failed", "rejected"):
+                by_channel[ch] = {st: 0 for st in tracked_statuses}
+                by_channel[ch]["cost"] = 0.0
+                by_channel[ch]["segments"] = 0
+            st = str(r["status"] or "").lower()
+            if st in tracked_statuses:
                 by_channel[ch][st] = by_channel[ch].get(st, 0) + int(r["count"])
             by_channel[ch]["cost"] += float(r["total_cost"] or 0.0)
             by_channel[ch]["segments"] += int(r["total_segments"] or 0)
+
+        # Workspace email summary timestamps
+        last_ok = self._fetchone(
+            """
+            SELECT COALESCE(d.delivered_at, d.sent_at, d.updated_at) as ts
+            FROM alert_deliveries d
+            JOIN alerts a ON a.id = d.alert_id
+            WHERE a.workspace_id = ? AND d.channel = 'email' AND d.status IN ('sent', 'smtp_accepted', 'delivered')
+            ORDER BY ts DESC LIMIT 1
+            """,
+            (workspace_id,),
+        )
+        last_fail = self._fetchone(
+            """
+            SELECT d.updated_at as ts
+            FROM alert_deliveries d
+            JOIN alerts a ON a.id = d.alert_id
+            WHERE a.workspace_id = ? AND d.channel = 'email' AND d.status IN ('failed', 'bounced', 'complained')
+            ORDER BY d.updated_at DESC LIMIT 1
+            """,
+            (workspace_id,),
+        )
+        email_bucket = by_channel.setdefault(
+            "email",
+            {**{st: 0 for st in tracked_statuses}, "cost": 0.0, "segments": 0},
+        )
+        email_bucket["last_successful_delivery"] = last_ok["ts"] if last_ok else None
+        email_bucket["last_failed_delivery"] = last_fail["ts"] if last_fail else None
         return by_channel
+
+    def count_recent_email_deliveries(
+        self,
+        workspace_id: str,
+        recipient_user_id: str | None = None,
+        window_seconds: int = 3600,
+    ) -> int:
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=window_seconds)).isoformat(timespec="seconds")
+        if recipient_user_id:
+            row = self._fetchone(
+                """
+                SELECT COUNT(*) as cnt
+                FROM alert_deliveries d
+                JOIN alerts a ON a.id = d.alert_id
+                WHERE a.workspace_id = ?
+                  AND a.recipient_user_id = ?
+                  AND d.channel = 'email'
+                  AND d.status IN ('smtp_accepted', 'sent', 'delivered')
+                  AND d.created_at >= ?
+                """,
+                (workspace_id, recipient_user_id, cutoff),
+            )
+        else:
+            row = self._fetchone(
+                """
+                SELECT COUNT(*) as cnt
+                FROM alert_deliveries d
+                JOIN alerts a ON a.id = d.alert_id
+                WHERE a.workspace_id = ?
+                  AND d.channel = 'email'
+                  AND d.status IN ('smtp_accepted', 'sent', 'delivered')
+                  AND d.created_at >= ?
+                """,
+                (workspace_id, cutoff),
+            )
+        return int(row["cnt"]) if row else 0
+
+    def has_successful_delivery(self, alert_id: str, channel: str) -> bool:
+        row = self._fetchone(
+            """
+            SELECT 1 FROM alert_deliveries
+            WHERE alert_id = ? AND channel = ?
+              AND status IN ('smtp_accepted', 'sent', 'delivered')
+            LIMIT 1
+            """,
+            (alert_id, channel),
+        )
+        return row is not None
+
+    def list_email_delivery_history(self, workspace_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            """
+            SELECT d.id, d.alert_id, d.channel, d.provider, d.status, d.provider_message_id,
+                   d.error_code, d.attempt, d.recipient_email as delivery_recipient_email,
+                   d.subject, d.related_regulation, d.related_company, d.related_sop,
+                   d.sent_at, d.delivered_at, d.created_at, d.updated_at,
+                   e.event_type, e.severity, e.payload as event_payload,
+                   u.full_name as recipient_name, u.email as recipient_email
+            FROM alert_deliveries d
+            JOIN alerts a ON a.id = d.alert_id
+            JOIN alert_events e ON e.id = a.alert_event_id
+            LEFT JOIN users u ON u.id = a.recipient_user_id
+            WHERE a.workspace_id = ? AND d.channel = 'email'
+            ORDER BY d.created_at DESC
+            LIMIT ?
+            """,
+            (workspace_id, limit),
+        )
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = dict(r)
+            if item.get("delivery_recipient_email"):
+                item["recipient_email"] = item["delivery_recipient_email"]
+            try:
+                item["event_payload"] = json.loads(item["event_payload"]) if isinstance(item["event_payload"], str) else (item["event_payload"] or {})
+            except Exception:
+                item["event_payload"] = {}
+            out.append(item)
+        return out
+
+    # Workspace Company Email Recipients (Schema V14)
+    def _decode_recipient_row(self, row: dict[str, Any]) -> dict[str, Any]:
+        item = dict(row)
+        try:
+            cats = json.loads(item.get("categories_json") or "[]")
+            item["categories"] = cats if isinstance(cats, list) else []
+        except Exception:
+            item["categories"] = []
+        item["critical_immediate"] = bool(item.get("critical_immediate"))
+        item["verified"] = bool(item.get("verified_at"))
+        item["opted_out"] = bool(item.get("opted_out_at"))
+        return item
+
+    def list_workspace_email_recipients(self, workspace_id: str) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            "SELECT * FROM workspace_email_recipients WHERE workspace_id = ? ORDER BY created_at ASC",
+            (workspace_id,),
+        )
+        return [self._decode_recipient_row(r) for r in rows]
+
+    def get_workspace_email_recipient(self, workspace_id: str, recipient_id: str) -> dict[str, Any] | None:
+        row = self._fetchone(
+            "SELECT * FROM workspace_email_recipients WHERE workspace_id = ? AND id = ?",
+            (workspace_id, recipient_id),
+        )
+        return self._decode_recipient_row(row) if row else None
+
+    def create_workspace_email_recipient(
+        self,
+        *,
+        workspace_id: str,
+        email: str,
+        label: str = "Company Contact",
+        recipient_type: str = "additional",
+        categories: list[str] | None = None,
+        frequency: str = "immediate",
+        critical_immediate: bool = True,
+        created_by: str | None = None,
+    ) -> dict[str, Any]:
+        rid = new_id()
+        now = utcnow()
+        norm_email = email.strip().lower()
+        cats = categories if categories is not None else [
+            "regulatory_updates", "sop_gaps", "deadlines", "critical_findings"
+        ]
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO workspace_email_recipients "
+                "(id, workspace_id, email, label, recipient_type, categories_json, frequency, critical_immediate, created_by, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    rid, workspace_id, norm_email, label.strip() or "Company Contact",
+                    recipient_type, json.dumps(cats), frequency,
+                    1 if critical_immediate else 0, created_by, now, now,
+                ),
+            )
+            self._conn.commit()
+        return self.get_workspace_email_recipient(workspace_id, rid)  # type: ignore[return-value]
+
+    def update_workspace_email_recipient(
+        self,
+        workspace_id: str,
+        recipient_id: str,
+        *,
+        email: str | None = None,
+        label: str | None = None,
+        recipient_type: str | None = None,
+        categories: list[str] | None = None,
+        frequency: str | None = None,
+        critical_immediate: bool | None = None,
+        opted_out: bool | None = None,
+    ) -> dict[str, Any] | None:
+        existing = self.get_workspace_email_recipient(workspace_id, recipient_id)
+        if not existing:
+            return None
+        now = utcnow()
+        sets = ["updated_at = ?"]
+        params: list[Any] = [now]
+        if email is not None:
+            norm_email = email.strip().lower()
+            sets.append("email = ?")
+            params.append(norm_email)
+            if norm_email != existing["email"]:
+                # Changing email address resets verification immediately
+                sets.append("verified_at = NULL")
+        if label is not None:
+            sets.append("label = ?")
+            params.append(label.strip() or "Company Contact")
+        if recipient_type is not None:
+            sets.append("recipient_type = ?")
+            params.append(recipient_type)
+        if categories is not None:
+            sets.append("categories_json = ?")
+            params.append(json.dumps(categories))
+        if frequency is not None:
+            sets.append("frequency = ?")
+            params.append(frequency)
+        if critical_immediate is not None:
+            sets.append("critical_immediate = ?")
+            params.append(1 if critical_immediate else 0)
+        if opted_out is not None:
+            sets.append("opted_out_at = ?")
+            params.append(now if opted_out else None)
+
+        params.extend([workspace_id, recipient_id])
+        with self._lock:
+            self._conn.execute(
+                f"UPDATE workspace_email_recipients SET {', '.join(sets)} WHERE workspace_id = ? AND id = ?",
+                tuple(params),
+            )
+            self._conn.commit()
+        return self.get_workspace_email_recipient(workspace_id, recipient_id)
+
+    def delete_workspace_email_recipient(self, workspace_id: str, recipient_id: str) -> bool:
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM workspace_email_recipients WHERE workspace_id = ? AND id = ?",
+                (workspace_id, recipient_id),
+            )
+            self._conn.commit()
+        return cur.rowcount > 0
+
+    def mark_workspace_email_recipient_verified(self, workspace_id: str, recipient_id: str) -> dict[str, Any] | None:
+        now = utcnow()
+        with self._lock:
+            self._conn.execute(
+                "UPDATE workspace_email_recipients SET verified_at = ?, opted_out_at = NULL, updated_at = ? "
+                "WHERE workspace_id = ? AND id = ?",
+                (now, now, workspace_id, recipient_id),
+            )
+            self._conn.commit()
+        return self.get_workspace_email_recipient(workspace_id, recipient_id)
+
+    def list_verified_workspace_recipients(
+        self,
+        workspace_id: str,
+        *,
+        category: str | None = None,
+        is_critical: bool = False,
+    ) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            """
+            SELECT * FROM workspace_email_recipients
+            WHERE workspace_id = ?
+              AND verified_at IS NOT NULL
+              AND opted_out_at IS NULL
+            ORDER BY created_at ASC
+            """,
+            (workspace_id,),
+        )
+        results: list[dict[str, Any]] = []
+        for r in rows:
+            item = self._decode_recipient_row(r)
+            if is_critical and item.get("critical_immediate"):
+                results.append(item)
+                continue
+            if category is None or category in item.get("categories", []):
+                results.append(item)
+        return results
 
     # Compliance Owners
     def list_compliance_owners(self, workspace_id: str) -> list[dict[str, Any]]:

@@ -13,19 +13,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
 # Add backend directory to sys.path
 BASE_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = BASE_DIR / "backend"
-sys.path.insert(0, str(BACKEND_DIR))
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-from app import auth
-from app.config import get_settings
-from app.db import Database
-from app.subscriptions import SubscriptionService
+from app import auth  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.db import Database  # noqa: E402
+from app.subscriptions import SubscriptionService  # noqa: E402
 
 
 def get_db_and_services():
@@ -42,7 +42,7 @@ def get_db_and_services():
     return db, sub_svc
 
 
-def cmd_list(args):
+def cmd_list(args: argparse.Namespace) -> None:
     db, _ = get_db_and_services()
     users = db.list_all_users()
     if not users:
@@ -64,7 +64,7 @@ def cmd_list(args):
     print(f"Total: {len(users)} registered users\n")
 
 
-def cmd_create(args):
+def cmd_create(args: argparse.Namespace) -> None:
     db, sub_svc = get_db_and_services()
     email = args.email.strip().lower()
     existing = db.get_user_by_email(email)
@@ -101,7 +101,7 @@ def cmd_create(args):
     print(f"  Platform Admin:    {'YES' if args.admin else 'NO'}")
 
 
-def cmd_reset_password(args):
+def cmd_reset_password(args: argparse.Namespace) -> None:
     db, _ = get_db_and_services()
     email = args.email.strip().lower()
     user = db.get_user_by_email(email)
@@ -121,7 +121,7 @@ def cmd_reset_password(args):
     print(f"[SUCCESS] Password for '{email}' has been reset.")
 
 
-def cmd_set_admin(args):
+def cmd_set_admin(args: argparse.Namespace) -> None:
     db, _ = get_db_and_services()
     email = args.email.strip().lower()
     user = db.get_user_by_email(email)
@@ -135,7 +135,7 @@ def cmd_set_admin(args):
     print(f"[SUCCESS] Platform admin access {status_str} for '{email}'.")
 
 
-def cmd_set_plan(args):
+def cmd_set_plan(args: argparse.Namespace) -> None:
     db, sub_svc = get_db_and_services()
     email = args.email.strip().lower()
     user = db.get_user_by_email(email)
@@ -152,7 +152,7 @@ def cmd_set_plan(args):
     print(f"[SUCCESS] Plan for '{email}' (workspace '{ws['name']}') changed to '{args.plan}'.")
 
 
-def cmd_delete(args):
+def cmd_delete(args: argparse.Namespace) -> None:
     db, _ = get_db_and_services()
     email = args.email.strip().lower()
     user = db.get_user_by_email(email)
@@ -178,7 +178,7 @@ def main():
     # create
     p_create = subparsers.add_parser("create", help="Create a new user")
     p_create.add_argument("email", help="User email address")
-    p_create.add_argument("password", help="User password (min 8 chars, 1 uppercase, 1 digit)")
+    p_create.add_argument("password", help="User password (min 10 characters)")
     p_create.add_argument("--name", default=None, help="User full name")
     p_create.add_argument("--plan", default="free", choices=["free", "starter", "growth", "professional"])
     p_create.add_argument("--role", default="owner", choices=["owner", "admin", "analyst", "viewer"])
