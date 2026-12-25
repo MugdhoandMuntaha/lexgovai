@@ -6,6 +6,7 @@ import difflib
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 REGULATION_ID = "nbr-vat-sro-4.2"
 BEFORE_FILE = "regulation_before.txt"
@@ -21,6 +22,15 @@ class RegulationPair:
     after_title: str
     version_hash: str
     diff: list[dict]
+    is_sample: bool = False
+    issuing_authority: str = "Unknown Authority"
+    official_source_url: str | None = None
+    document_number: str | None = None
+    publication_date: str | None = None
+    effective_date: str | None = None
+    amendment_status: str = "unknown"
+    repeal_supersession_status: str = "unknown"
+    source_document_reference: str = ""
 
     @property
     def changed_lines_text(self) -> str:
@@ -51,6 +61,16 @@ def make_regulation_pair(
     after_text: str,
     before_title: str | None = None,
     after_title: str | None = None,
+    *,
+    is_sample: bool = False,
+    issuing_authority: str = "Unknown Authority",
+    official_source_url: str | None = None,
+    document_number: str | None = None,
+    publication_date: str | None = None,
+    effective_date: str | None = None,
+    amendment_status: str = "unknown",
+    repeal_supersession_status: str = "unknown",
+    source_document_reference: str = "",
 ) -> RegulationPair:
     before = before_text.strip()
     after = after_text.strip()
@@ -63,6 +83,15 @@ def make_regulation_pair(
         after_title=after_title or _first_line(after),
         version_hash=digest[:16],
         diff=line_diff(before, after),
+        is_sample=is_sample,
+        issuing_authority=issuing_authority,
+        official_source_url=official_source_url,
+        document_number=document_number,
+        publication_date=publication_date,
+        effective_date=effective_date,
+        amendment_status=amendment_status,
+        repeal_supersession_status=repeal_supersession_status,
+        source_document_reference=source_document_reference or f"{regulation_id}:{digest[:16]}",
     )
 
 
@@ -73,6 +102,11 @@ def load_regulation_pair(regulation_dir: Path) -> RegulationPair:
         regulation_id=REGULATION_ID,
         before_text=before,
         after_text=after,
+        # Bundled files are illustrative demo/hypothetical scenarios, never official NBR SROs.
+        is_sample=True,
+        issuing_authority="Demo / Hypothetical Scenario (Not Official NBR)",
+        official_source_url=None,
+        source_document_reference=f"data/regulations/{AFTER_FILE}",
     )
 
 
@@ -86,12 +120,26 @@ def load_regulation_pair_by_id(
             db_pair = db.get_latest_published_pair(regulation_id)
             if db_pair:
                 before_row, after_row = db_pair
+                is_sample = bool(after_row.get("is_sample") or before_row.get("is_sample"))
                 return make_regulation_pair(
                     regulation_id=regulation_id,
                     before_text=before_row["text"],
                     after_text=after_row["text"],
                     before_title=before_row.get("version_label"),
                     after_title=after_row.get("version_label"),
+                    is_sample=is_sample,
+                    issuing_authority=(
+                        "Demo / Hypothetical Scenario (Not Official Authority)"
+                        if is_sample
+                        else str(after_row.get("issuing_authority") or "Government of Bangladesh")
+                    ),
+                    official_source_url=after_row.get("source_url"),
+                    document_number=after_row.get("document_number"),
+                    publication_date=after_row.get("published_at"),
+                    effective_date=after_row.get("effective_date"),
+                    amendment_status="amended" if before_row.get("text") != after_row.get("text") else "active",
+                    repeal_supersession_status="in_force" if not is_sample else "unknown",
+                    source_document_reference=f"db:regulation_versions:{after_row.get('id', regulation_id)}",
                 )
         except Exception:
             pass

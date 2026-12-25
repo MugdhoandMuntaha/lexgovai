@@ -244,6 +244,20 @@ class FindingDetail(BaseModel):
     confidence: float
     flagged_for_review: bool
     is_ocr: bool = False
+    # Extended Legal Accuracy & Source Verification Fields
+    related_sop_id: str | None = None
+    related_obligation_id: str | None = None
+    verification_status: str = "LEGAL_VERIFICATION_REQUIRED"
+    applicability_assessment: str | None = None
+    confidence_breakdown: dict[str, Any] | None = None
+    source_verification: dict[str, Any] | None = None
+    citation_integrity: dict[str, Any] | None = None
+    recommended_action: str | None = None
+    responsible_department: str | None = None
+    action_owner: str | None = None
+    human_review_required: bool = True
+    human_review_status: str = "PENDING_LEGAL_REVIEW"
+    human_review_reasons: list[str] = Field(default_factory=list)
 
 
 class ActionPlanResponse(BaseModel):
@@ -264,6 +278,14 @@ class ActionPlanResponse(BaseModel):
     plan_tier: str | None = None
     locked: list[dict[str, Any]] = Field(default_factory=list)
     risk_summary: dict[str, Any] | None = None
+    # Extended Legal Intelligence Integrity Fields
+    is_demo_regulation: bool = False
+    legal_source_verification_summary: dict[str, Any] | None = None
+    redline_amendments: list[dict[str, Any]] = Field(default_factory=list)
+    corrective_actions: list[dict[str, Any]] = Field(default_factory=list)
+    requirement_conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    human_review_gate_summary: dict[str, Any] | None = None
+    limitations: list[str] = Field(default_factory=list)
 
 
 class HealthResponse(BaseModel):

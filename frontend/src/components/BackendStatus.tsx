@@ -6,14 +6,19 @@ import { useAuth } from '@/context/AuthContext';
 
 /** Warns when the backend is unreachable or has no Gemini API key, so failures aren't a mystery. */
 export const BackendStatus = () => {
-  const { llmConfigured } = useAuth();
+  const { user, llmConfigured } = useAuth();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
     getHealth()
       .then(() => setOffline(false))
       .catch(() => setOffline(true));
-  }, []);
+  }, [user]);
+
+  if (!user) {
+    return null;
+  }
 
   if (offline) {
     return (

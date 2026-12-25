@@ -228,14 +228,15 @@ class UrlPollAdapter:
         scheme, host, _ = validate_url_ssrf(url)
         return scheme, host
 
-    def fetch(self, url: str) -> tuple[str, str]:
+    def fetch_raw(self, url: str) -> dict[str, Any]:
+        """Fetches raw bytes with SSRF guard, HTTP status code, final URL, and content-type."""
         self.validate_url(url)
 
         req = urllib.request.Request(
             url,
             headers={
                 "User-Agent": self.USER_AGENT,
-                "Accept": "text/html,application/xhtml+xml,text/plain,*/*;q=0.8",
+                "Accept": "text/html,application/xhtml+xml,application/pdf,text/plain,*/*;q=0.8",
             },
         )
 
@@ -244,17 +245,35 @@ class UrlPollAdapter:
             if final_url != url:
                 self.validate_url(final_url)
 
-            content_type = response.headers.get_content_type()
+            status_code = getattr(response, "status", 200)
+            content_type = response.headers.get("Content-Type", "")
             raw_bytes = response.read(POLLER_MAX_BODY_BYTES + 1)
             if len(raw_bytes) > POLLER_MAX_BODY_BYTES:
                 raise ValueError(f"Payload from '{url}' exceeds {POLLER_MAX_BODY_BYTES} byte limit.")
 
-            if content_type == "text/html":
-                parser = HTMLTextExtractor()
-                parser.feed(raw_bytes.decode("utf-8", errors="replace"))
-                text = parser.get_text()
-            else:
-                text = raw_bytes.decode("utf-8", errors="replace")
+        return {
+            "url": url,
+            "final_url": final_url,
+            "status_code": int(status_code),
+            "content_type": content_type,
+            "raw_bytes": raw_bytes,
+        }
+
+    def fetch(self, url: str) -> tuple[str, str]:
+        from .source_monitoring import decode_http_bytes, extract_pdf_bytes, extract_substantive_html
+
+        res = self.fetch_raw(url)
+        raw_bytes = res["raw_bytes"]
+        ctype = (res["content_type"] or "").lower()
+        if "pdf" in ctype or raw_bytes.lstrip().startswith(b"%PDF"):
+            ext = extract_pdf_bytes(raw_bytes)
+            text = ext["text"]
+        elif "html" in ctype or raw_bytes.startswith((b"\xfe\xff", b"\xff\xfe")):
+            decoded = decode_http_bytes(raw_bytes, ctype)
+            ext = extract_substantive_html(decoded)
+            text = ext["text"]
+        else:
+            text = decode_http_bytes(raw_bytes, ctype)
 
         content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         return text, content_hash

@@ -69,7 +69,7 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
 
   return (
     <div className="relative inline-block">
-      {/* 3-Dot Trigger Button */}
+      {/* All Features Trigger Button */}
       <button
         ref={triggerRef}
         type="button"
@@ -78,10 +78,10 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         title="All features & apps"
-        className={`p-2 rounded-xl border transition-all flex items-center justify-center ${
+        className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
           isOpen
-            ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-            : 'border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+            ? 'bg-[#e8f5f4] text-[#0d6e6e]'
+            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
         }`}
       >
         <MoreHorizontal className="w-4 h-4" />

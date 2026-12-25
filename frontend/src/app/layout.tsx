@@ -5,8 +5,16 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'LexGOV AI | AI Compliance Action Plan Dashboard',
+  title: 'LexGOV AI | Regulatory Intelligence & Compliance Workspace',
   description: 'AI-powered compliance dashboard comparing regulatory changes against corporate SOPs using multi-agent RAG pipeline.',
+  icons: {
+    icon: [
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=2', sizes: 'any' },
+    ],
+    shortcut: '/favicon.ico?v=2',
+    apple: '/apple-touch-icon.png?v=2',
+  },
 };
 
 export default function RootLayout({

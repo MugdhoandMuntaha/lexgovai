@@ -6,6 +6,117 @@ export interface CitationRef {
   ocr_method?: string | null;
 }
 
+export interface SourceVerificationRecord {
+  source_id: string;
+  exact_legal_instrument_name: string;
+  issuing_authority: string;
+  official_source_url?: string | null;
+  document_number?: string | null;
+  section_rule_clause?: string | null;
+  publication_date?: string | null;
+  effective_date?: string | null;
+  amendment_status: string;
+  repeal_supersession_status: string;
+  verification_date: string;
+  verification_method: string;
+  verification_status: string;
+  supporting_text_extract: string;
+  source_document_reference: string;
+  source_classification?: string;
+  is_official_domain?: boolean;
+  limitations?: string[];
+}
+
+export interface ConfidenceBreakdown {
+  source_verification_confidence: number;
+  citation_accuracy: number;
+  regulatory_applicability_confidence: number;
+  legal_interpretation_confidence: number;
+  evidence_completeness: number;
+  overall_status: string;
+  limitations?: string[];
+}
+
+export interface CitationIntegrityInfo {
+  document_exists: boolean;
+  provision_exists: boolean;
+  extracted_provision: string;
+  claim_supported: boolean;
+  snippet_match_score: number;
+  issues_detected: string[];
+  unsupported_deadlines: string[];
+  unsupported_penalties: string[];
+  unsupported_percentages: string[];
+  outdated_reference_detected: boolean;
+  mismatch_reasons: string[];
+}
+
+export interface LegalSourceVerificationSummary {
+  total_legal_references: number;
+  verified_references: number;
+  partially_verified_references: number;
+  unverified_references: number;
+  legal_verification_required_count?: number;
+  citation_mismatches: number;
+  outdated_references: number;
+  pending_legal_reviews: number;
+  demo_or_hypothetical_references?: number;
+}
+
+export interface RedlineSemanticIssue {
+  issue_type: string;
+  severity: 'low' | 'medium' | 'high';
+  description: string;
+  related_clause?: string | null;
+}
+
+export interface RedlineAmendmentItem {
+  amendment_id: string;
+  clause_reference: string;
+  original_wording: string;
+  proposed_wording: string;
+  exact_source: string;
+  reason_for_amendment: string;
+  legal_basis: string;
+  impacted_department: string;
+  affected_obligation_ids: string[];
+  affected_sop_ids: string[];
+  approval_requirement: string;
+  human_legal_review_status: string;
+  semantic_issues: RedlineSemanticIssue[];
+}
+
+export interface CorrectiveActionItem {
+  action_id: string;
+  related_finding_id: string;
+  related_obligation_id: string;
+  related_sop_id: string;
+  finding_description: string;
+  risk_level: 'low' | 'medium' | 'high';
+  recommended_action: string;
+  responsible_department: string;
+  action_owner: string;
+  approving_authority: string;
+  deadline_type: 'statutory' | 'internal_target' | 'unspecified';
+  target_completion_date?: string | null;
+  required_evidence: string;
+  verification_method: string;
+  verification_owner: string;
+  status: string;
+  closure_approval: string;
+  ownership_gap?: boolean;
+  deadline_note?: string | null;
+}
+
+export interface RequirementConflictItem {
+  conflict_id: string;
+  topic: string;
+  conflict_type: string;
+  effective_date_comparison: string;
+  precedence_note: string;
+  severity: 'low' | 'medium' | 'high';
+}
+
 export interface FindingDetail {
   id: string;
   issue: string;
@@ -16,6 +127,19 @@ export interface FindingDetail {
   confidence: number;
   flagged_for_review: boolean;
   is_ocr?: boolean;
+  related_sop_id?: string | null;
+  related_obligation_id?: string | null;
+  verification_status?: string;
+  applicability_assessment?: string | null;
+  confidence_breakdown?: ConfidenceBreakdown | null;
+  source_verification?: SourceVerificationRecord | null;
+  citation_integrity?: CitationIntegrityInfo | null;
+  recommended_action?: string | null;
+  responsible_department?: string | null;
+  action_owner?: string | null;
+  human_review_required?: boolean;
+  human_review_status?: string;
+  human_review_reasons?: string[];
 }
 
 export interface LockedSection {
@@ -48,6 +172,18 @@ export interface ActionPlanResponse {
   plan_tier?: string;
   locked?: LockedSection[];
   risk_summary?: RiskSummary;
+  is_demo_regulation?: boolean;
+  legal_source_verification_summary?: LegalSourceVerificationSummary | null;
+  redline_amendments?: RedlineAmendmentItem[];
+  corrective_actions?: CorrectiveActionItem[];
+  requirement_conflicts?: RequirementConflictItem[];
+  human_review_gate_summary?: {
+    total_findings: number;
+    pending_legal_reviews: number;
+    redline_amendments_pending_review: number;
+    gate_status: string;
+  } | null;
+  limitations?: string[];
 }
 
 export interface CompanyProfile {
@@ -310,9 +446,27 @@ export interface MonitoredSourceItem {
   kind: string;
   url?: string | null;
   enabled: boolean;
+  poll_interval?: number;
+  official_authority?: string;
+  official_domain?: string | null;
+  source_type?: string;
+  document_number?: string | null;
+  retrieved_document_title?: string | null;
+  http_response_status?: number | null;
   last_checked?: string | null;
+  last_attempted_fetch?: string | null;
+  last_successful_fetch?: string | null;
+  last_successful_extraction?: string | null;
+  last_confirmed_change?: string | null;
+  content_hash?: string | null;
   last_error?: string | null;
-  status: 'healthy' | 'failing';
+  failure_count?: number;
+  source_fetch_status?: 'SUCCESS' | 'FAILED' | 'PARTIAL' | 'PENDING';
+  extraction_result?: string;
+  document_authenticity_status?: 'VERIFIED' | 'PARTIALLY_VERIFIED' | 'UNVERIFIED';
+  legal_status?: 'IN_FORCE' | 'AMENDED' | 'REPEALED' | 'SUPERSEDED' | 'UNKNOWN' | 'LEGAL_REVIEW_REQUIRED';
+  change_status?: 'NO_CHANGE' | 'POTENTIAL_CHANGE' | 'CONFIRMED_CHANGE' | 'FALSE_POSITIVE';
+  status: 'healthy' | 'failing' | 'pending';
 }
 
 export interface MonitoredSubscriptionItem {
@@ -323,6 +477,19 @@ export interface MonitoredSubscriptionItem {
   country: string;
   description?: string | null;
   created_at: string;
+}
+
+export interface MonitoringStatusResponse {
+  total_sources: number;
+  checked_sources: number;
+  failing_sources: number;
+  mismatched_sources?: number;
+  queue: {
+    pending: number;
+    running: number;
+    completed: number;
+    failed: number;
+  };
 }
 
 export interface AssistantCitationItem {

@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Lock, Mail, Building, User, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { signup } from '@/lib/api';
 import { clearSession } from '@/lib/session';
 import { createClient } from '@/lib/supabase/client';
+import {
+  AuthFloatingInput,
+  AuthLegalModal,
+  AuthSplitShell,
+} from '@/components/AuthSplitShell';
 
 const COMMON_PASSWORDS = new Set([
   'password',
@@ -45,14 +49,17 @@ function SignupForm() {
   const searchParams = useSearchParams();
   const rawNext = searchParams.get('next') || searchParams.get('redirect');
   const nextUrl = sanitizeNextUrl(rawNext);
+  const loginHref = nextUrl !== '/' ? `/login?next=${encodeURIComponent(nextUrl)}` : '/login';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [legalTopic, setLegalTopic] = useState<'privacy' | 'terms' | null>(null);
 
   const validatePasswordRules = (pwd: string): string | null => {
     if (pwd.length < 10) {
@@ -82,6 +89,11 @@ function SignupForm() {
 
     if (password !== confirmPassword) {
       setError('Passwords do not match. Please verify your password confirmation.');
+      return;
+    }
+
+    if (!acceptedTerms) {
+      setError('Please accept the Terms & Conditions to create your account.');
       return;
     }
 
@@ -127,168 +139,181 @@ function SignupForm() {
 
   const isPasswordValidLength = password.length >= 10;
   const isPasswordNotCommon = password.length > 0 && !COMMON_PASSWORDS.has(password.toLowerCase());
-  const doPasswordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
+  const doPasswordsMatch =
+    password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">Create your account</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Set up your workspace to automate Bangladeshi regulatory compliance
-        </p>
-      </div>
-
-      {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200/80 p-3 text-xs text-rose-700 flex items-start gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <form className="space-y-3.5" onSubmit={handleSubmit} noValidate>
+    <>
+      <AuthSplitShell
+        panelSide="left"
+        panelTitle="Hello, Friend!"
+        panelDescription="If you already have an account, sign in. We've missed you!"
+        panelCtaLabel="Sign In"
+        panelCtaHref={loginHref}
+      >
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="email">
-            Work Email Address *
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
+          <div className="text-center">
+            <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#0e9e64]">
+              Create Account
+            </h1>
+            <div className="mx-auto mt-3 h-[3px] w-10 rounded-full bg-[#12b875]" />
+            <p className="mt-5 text-xs text-slate-400">
+              or use your email to create an account
+            </p>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form className="mt-6 space-y-3.5" onSubmit={handleSubmit} noValidate>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <AuthFloatingInput
+                id="fullName"
+                name="fullName"
+                label="Name"
+                autoComplete="name"
+                value={fullName}
+                onChange={setFullName}
+              />
+
+              <AuthFloatingInput
+                id="companyName"
+                name="companyName"
+                label="Company (optional)"
+                autoComplete="organization"
+                value={companyName}
+                onChange={setCompanyName}
+              />
+            </div>
+
+            <AuthFloatingInput
               id="email"
               name="email"
               type="email"
+              label="Email"
               autoComplete="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="founder@company.com"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
+              onChange={setEmail}
             />
-          </div>
-        </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="password">
-            Password *
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 10 characters"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
-          </div>
-          <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500">
-            <span className={`inline-flex items-center gap-1 ${isPasswordValidLength ? 'text-emerald-600 font-medium' : ''}`}>
-              <CheckCircle2 className={`h-3 w-3 ${isPasswordValidLength ? 'text-emerald-600' : 'text-slate-300'}`} />
-              Min 10 characters
-            </span>
-            <span className={`inline-flex items-center gap-1 ${isPasswordNotCommon ? 'text-emerald-600 font-medium' : ''}`}>
-              <CheckCircle2 className={`h-3 w-3 ${isPasswordNotCommon ? 'text-emerald-600' : 'text-slate-300'}`} />
-              Not common
-            </span>
-          </div>
-        </div>
+            <div>
+              <AuthFloatingInput
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                autoComplete="new-password"
+                required
+                allowTogglePassword
+                value={password}
+                onChange={setPassword}
+              />
+              <div className="mt-1.5 flex items-center gap-4 px-1 text-[11px] text-slate-500">
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    isPasswordValidLength ? 'font-medium text-[#0e935d]' : ''
+                  }`}
+                >
+                  <CheckCircle2
+                    className={`h-3 w-3 ${
+                      isPasswordValidLength ? 'text-[#0e935d]' : 'text-slate-300'
+                    }`}
+                  />
+                  Min 10 characters
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    isPasswordNotCommon ? 'font-medium text-[#0e935d]' : ''
+                  }`}
+                >
+                  <CheckCircle2
+                    className={`h-3 w-3 ${
+                      isPasswordNotCommon ? 'text-[#0e935d]' : 'text-slate-300'
+                    }`}
+                  />
+                  Not common
+                </span>
+              </div>
+            </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="confirmPassword">
-            Confirm Password *
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Repeat password"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
-          </div>
-          {confirmPassword.length > 0 && (
-            <p className={`mt-1 text-[11px] ${doPasswordsMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
-              {doPasswordsMatch ? '✓ Passwords match' : '✗ Passwords do not match'}
-            </p>
-          )}
-        </div>
+            <div>
+              <AuthFloatingInput
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                label="Confirm Password"
+                autoComplete="new-password"
+                required
+                allowTogglePassword
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+              />
+              {confirmPassword.length > 0 && (
+                <p
+                  className={`mt-1 px-1 text-[11px] ${
+                    doPasswordsMatch ? 'text-[#0e935d]' : 'text-rose-600'
+                  }`}
+                >
+                  {doPasswordsMatch ? 'Passwords match' : 'Passwords do not match'}
+                </p>
+              )}
+            </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="fullName">
-            Full Name (optional)
-          </label>
-          <div className="relative">
-            <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="fullName"
-              name="fullName"
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Junaid Rahman"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
-          </div>
-        </div>
+            <div className="pt-1">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs text-slate-600 select-none">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#12b875] accent-[#12b875] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12b875]"
+                />
+                <span>
+                  I have read the{' '}
+                  <button
+                    type="button"
+                    onClick={() => setLegalTopic('terms')}
+                    className="font-semibold text-[#0e935d] transition-colors hover:underline focus-visible:outline-none focus-visible:underline"
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                </span>
+              </label>
+            </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="companyName">
-            Company / Workspace Name (optional)
-          </label>
-          <div className="relative">
-            <Building className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="companyName"
-              name="companyName"
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Apex Logistics Ltd"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
-          </div>
+            <div className="flex justify-center pt-3">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="inline-flex h-11 min-w-[176px] cursor-pointer items-center justify-center rounded-full bg-[#12b875] px-10 text-[13px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-[#0ea366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12b875] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isLoading ? 'Creating account...' : 'Sign Up'}
+              </button>
+            </div>
+          </form>
         </div>
+      </AuthSplitShell>
 
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 px-4 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 transition-all cursor-pointer"
-          >
-            <span>{isLoading ? 'Creating account...' : 'Create Account'}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      </form>
-
-      <div className="text-center pt-3 border-t border-slate-100">
-        <p className="text-xs text-slate-500">
-          Already have an account?{' '}
-          <Link
-            href={nextUrl !== '/' ? `/login?next=${encodeURIComponent(nextUrl)}` : '/login'}
-            className="font-semibold text-emerald-600 hover:text-emerald-500 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+      <AuthLegalModal topic={legalTopic} onClose={() => setLegalTopic(null)} />
+    </>
   );
 }
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-lg bg-slate-100" />}>
+    <Suspense
+      fallback={
+        <div className="h-[580px] w-full max-w-[960px] animate-pulse rounded-[20px] bg-white shadow-[0_16px_48px_rgba(15,23,42,0.08)]" />
+      }
+    >
       <SignupForm />
     </Suspense>
   );
 }
-

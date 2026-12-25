@@ -18,6 +18,7 @@ backend/.venv/
 *.db-wal
 backend/storage/compliance.db*
 backend/storage/chroma/
+backend/storage/gov_documents/
 backend/test_tmp/
 backend/tmp_test_alerts*/
 

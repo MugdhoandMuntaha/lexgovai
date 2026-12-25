@@ -250,23 +250,94 @@ export function ActionPlanClient({
       {/* Legal Notice */}
       <LegalDisclaimer />
 
-      {/* Section 1: Verified Findings & Citations */}
+      {/* Demo / Hypothetical Disclosure Banner */}
+      {plan.is_demo_regulation && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-xs text-amber-900">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-bold uppercase tracking-wider text-[11px] text-amber-900">
+              Demo / Hypothetical Regulation Scenario — Not Verified Official Law
+            </div>
+            <p className="text-amber-800 leading-relaxed">
+              This audit report benchmarks against sample/illustrative regulatory text rather than a verified
+              official Bangladesh Gazette or NBR Statutory Regulatory Order (SRO). Do not rely on deadlines,
+              penalties, or officer mandates shown below without verifying official government publications.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* LEGAL SOURCE VERIFICATION SUMMARY */}
+      {plan.legal_source_verification_summary && (
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 space-y-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+                Legal Source Verification Summary
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Traceable verification breakdown distinguishing verified official sources from unverified or demo references.
+              </p>
+            </div>
+            {plan.human_review_gate_summary && (
+              <span
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                  plan.human_review_gate_summary.gate_status === 'CLEAR'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-300'
+                }`}
+              >
+                Review Gate: {plan.human_review_gate_summary.gate_status}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            {[
+              { label: 'Total Refs', val: plan.legal_source_verification_summary.total_legal_references, cls: 'text-slate-900' },
+              { label: 'Verified', val: plan.legal_source_verification_summary.verified_references, cls: 'text-emerald-700' },
+              { label: 'Partial', val: plan.legal_source_verification_summary.partially_verified_references, cls: 'text-amber-700' },
+              { label: 'Unverified / Req.', val: plan.legal_source_verification_summary.unverified_references, cls: 'text-rose-700' },
+              { label: 'Mismatches', val: plan.legal_source_verification_summary.citation_mismatches, cls: 'text-rose-700' },
+              { label: 'Outdated', val: plan.legal_source_verification_summary.outdated_references, cls: 'text-orange-700' },
+              { label: 'Pending Reviews', val: plan.legal_source_verification_summary.pending_legal_reviews, cls: 'text-slate-800' },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center"
+              >
+                <div className={`text-xl font-black ${item.cls}`}>{item.val}</div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-0.5">
+                  {item.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Section 1: Compliance Findings & Legal Verification Status */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-base font-bold text-slate-900">
             <Scale className="w-5 h-5 text-emerald-600" />
-            <h2>1. Verified Compliance Findings & Citations</h2>
+            <h2>1. Compliance Findings &amp; Legal Verification Status</h2>
           </div>
-          <span className="text-xs text-slate-500">Human-in-the-loop review enabled</span>
+          <span className="text-xs text-slate-500">Mandatory legal review gate enabled</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4">
           {plan.findings.map((f, idx) => {
-            const isLowConfidence = f.flagged_for_review || f.confidence < 0.6;
+            const verStatus = f.verification_status || 'LEGAL_VERIFICATION_REQUIRED';
+            const isVerifiedLaw = verStatus === 'VERIFIED';
+            const isLowConfidence = f.flagged_for_review || f.confidence < 0.6 || !isVerifiedLaw;
             const confPct = Math.round(f.confidence * 100);
             const review = reviews[f.id];
             const isCommentsOpen = activeCommentsFindingId === f.id;
             const commentsList = commentsMap[f.id] || [];
+            const bd = f.confidence_breakdown;
+            const src = f.source_verification;
+            const integrity = f.citation_integrity;
 
             return (
               <div
@@ -276,14 +347,28 @@ export function ActionPlanClient({
                     ? 'border-slate-200 opacity-60 bg-slate-50/50'
                     : review?.status === 'approved'
                     ? 'border-emerald-300 bg-white'
-                    : isLowConfidence
-                    ? 'border-amber-300'
+                    : !isVerifiedLaw
+                    ? 'border-amber-300 border-dashed'
                     : 'border-slate-200/90'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        {f.id}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                          isVerifiedLaw
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : verStatus === 'PARTIALLY_VERIFIED'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                        }`}
+                      >
+                        {verStatus.replace(/_/g, ' ')}
+                      </span>
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
                         {f.issue_type}
                       </span>
@@ -313,8 +398,8 @@ export function ActionPlanClient({
                     </h3>
                   </div>
 
-                  {/* Confidence Pill */}
-                  <div className="flex items-center gap-2">
+                  {/* Quote Alignment Pill (explicitly NOT legal certainty!) */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold font-mono border flex items-center gap-1.5 ${
                         isLowConfidence
@@ -327,12 +412,12 @@ export function ActionPlanClient({
                       ) : (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       )}
-                      <span>{confPct}% Confidence</span>
+                      <span>{confPct}% Snippet Match</span>
                     </span>
 
-                    {isLowConfidence && (
+                    {(f.human_review_required !== false || isLowConfidence) && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 uppercase">
-                        Review Flagged
+                        Legal Review Required
                       </span>
                     )}
 
@@ -346,24 +431,100 @@ export function ActionPlanClient({
 
                 <p className="text-xs text-slate-600 leading-relaxed">{f.explanation}</p>
 
-                {/* Verified Citation Box */}
+                {/* Source & Provision Evidence Box */}
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
-                  <div className="flex items-center justify-between text-slate-600 font-semibold">
-                    <span className="flex items-center gap-1.5 text-emerald-700">
-                      <FileText className="w-3.5 h-3.5" />
-                      Citation Ref: {f.citation.source} ({f.citation.section})
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600 font-semibold">
+                    <span className="flex items-center gap-1.5 text-slate-800">
+                      <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                      Source: {src?.exact_legal_instrument_name || f.citation.source} ({f.citation.section})
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Verified Match</span>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {f.flagged_for_review ? 'Snippet Unmatched' : 'Snippet Aligned'} • {src?.source_classification || 'UNVERIFIED'}
+                    </span>
                   </div>
-                  <blockquote className="italic text-slate-800 border-l-2 border-emerald-600 pl-3 py-0.5">
+                  {src && (
+                    <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+                      <span>Authority: <strong className="text-slate-700">{src.issuing_authority}</strong></span>
+                      <span>Obligation: <span className="font-mono">{f.related_obligation_id || 'TBD'}</span></span>
+                      <span>Effective: {src.effective_date || 'Unconfirmed'}</span>
+                      {src.official_source_url ? (
+                        <a
+                          href={src.official_source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-700 underline"
+                        >
+                          Official Source
+                        </a>
+                      ) : (
+                        <span className="text-rose-700 font-medium">No official gov.bd URL attached</span>
+                      )}
+                    </div>
+                  )}
+                  <blockquote className={`italic text-slate-800 border-l-2 pl-3 py-0.5 ${isVerifiedLaw ? 'border-emerald-600' : 'border-amber-500'}`}>
                     &ldquo;{review?.edited_citation || f.citation.text_snippet}&rdquo;
                   </blockquote>
+                  {integrity && integrity.mismatch_reasons && integrity.mismatch_reasons.length > 0 && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800 space-y-1">
+                      <div className="font-bold">Citation Integrity Issues:</div>
+                      {integrity.mismatch_reasons.map((r, i) => (
+                        <div key={i}>• {r}</div>
+                      ))}
+                    </div>
+                  )}
                   {review?.note && (
                     <div className="text-[11px] text-indigo-700 font-medium bg-indigo-50/80 p-2 rounded-lg border border-indigo-100 mt-2">
                       Reviewer Note: {review.note}
                     </div>
                   )}
                 </div>
+
+                {/* Multi-Dimensional Confidence Breakdown */}
+                {bd && (
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+                    {[
+                      { label: 'Source Verif.', val: bd.source_verification_confidence },
+                      { label: 'Citation Acc.', val: bd.citation_accuracy },
+                      { label: 'Applicability', val: bd.regulatory_applicability_confidence },
+                      { label: 'Interpretation', val: bd.legal_interpretation_confidence },
+                      { label: 'Evidence Comp.', val: bd.evidence_completeness },
+                    ].map((dim) => {
+                      const p = Math.round(dim.val * 100);
+                      return (
+                        <div key={dim.label} className="rounded-xl border border-slate-200 bg-white p-2.5">
+                          <div className="flex items-center justify-between text-slate-600">
+                            <span>{dim.label}</span>
+                            <span className="font-mono font-bold text-slate-900">{p}%</span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                p >= 75 ? 'bg-emerald-600' : p >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                              }`}
+                              style={{ width: `${p}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {f.applicability_assessment && (
+                  <div className="text-[11px] text-slate-600">
+                    <strong className="text-slate-800">Applicability:</strong> {f.applicability_assessment}
+                    {f.responsible_department && (
+                      <>
+                        {' '}• <strong className="text-slate-800">Dept:</strong> {f.responsible_department}
+                      </>
+                    )}
+                    {f.action_owner && (
+                      <>
+                        {' '}• <strong className="text-slate-800">Owner:</strong> {f.action_owner}
+                      </>
+                    )}
+                  </div>
+                )}
 
                 {/* Human-in-the-loop Review Controls & Comments Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -653,19 +814,85 @@ export function ActionPlanClient({
         </div>
       </div>
 
-      {/* Section 4: Statutory Audit Certification & Executive Sign-off */}
+      {/* Structured Corrective Action Plan (17-field matrix) */}
+      {plan.corrective_actions && plan.corrective_actions.length > 0 && (
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 space-y-4 shadow-2xs">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              4. Structured Corrective Action Plan
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Statutory deadlines are strictly separated from internal operational target dates. No statutory deadlines are fabricated.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+                  <th className="py-2 pr-3 font-semibold">ID</th>
+                  <th className="py-2 pr-3 font-semibold">Action &amp; Evidence</th>
+                  <th className="py-2 pr-3 font-semibold">Risk</th>
+                  <th className="py-2 pr-3 font-semibold">Owner / Dept</th>
+                  <th className="py-2 pr-3 font-semibold">Deadline Type</th>
+                  <th className="py-2 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {plan.corrective_actions.map((act) => (
+                  <tr key={act.action_id} className="align-top">
+                    <td className="py-3 pr-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                      {act.action_id}
+                    </td>
+                    <td className="py-3 pr-3 space-y-1 max-w-sm">
+                      <div className="font-semibold text-slate-900">{act.recommended_action}</div>
+                      <div className="text-[11px] text-slate-500">
+                        Evidence: {act.required_evidence}
+                      </div>
+                    </td>
+                    <td className="py-3 pr-3 uppercase font-bold text-[10px] text-slate-700 whitespace-nowrap">
+                      {act.risk_level}
+                    </td>
+                    <td className="py-3 pr-3 text-[11px] text-slate-700 whitespace-nowrap">
+                      <div>{act.action_owner}</div>
+                      <div className="text-slate-400">{act.responsible_department}</div>
+                    </td>
+                    <td className="py-3 pr-3 whitespace-nowrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          act.deadline_type === 'statutory'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : act.deadline_type === 'internal_target'
+                            ? 'bg-slate-100 text-slate-700 border-slate-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {act.deadline_type}
+                      </span>
+                    </td>
+                    <td className="py-3 font-mono text-[10px] text-slate-600 whitespace-nowrap">
+                      {act.status}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Section 5: Verification Protocol, Limitations & Executive Sign-off */}
       <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 space-y-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white font-extrabold text-sm tracking-wider shadow-2xs">
-              NBR
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white font-extrabold text-xs tracking-wider shadow-2xs">
+              LEX
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                Statutory Compliance Verification Statement
+                Verification Protocol &amp; Legal Review Statement
               </h3>
               <p className="text-xs text-slate-500">
-                Generated per Bangladesh Value Added Tax & Supplementary Duty Act 2012 / SRO Clause 4.2
+                Reference: {plan.regulation} — independent verification against official government publications required.
               </p>
             </div>
           </div>
@@ -678,12 +905,13 @@ export function ActionPlanClient({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 text-xs">
           <div className="space-y-1.5">
             <div className="font-semibold text-slate-700">Verification Protocol</div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Deterministic RapidFuzz Algorithm</span>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px] border border-slate-200">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+              <span>Multi-Layer Source &amp; Citation Check</span>
             </div>
-            <p className="text-[11px] text-slate-500">
-              Zero hallucination risk. Citations mathematically bound to source text.
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Automated matching validates quote alignment only and does not guarantee legal accuracy.
+              Human legal counsel review is mandatory before adopting any statutory conclusion or SOP amendment.
             </p>
           </div>
 
@@ -698,10 +926,10 @@ export function ActionPlanClient({
           </div>
 
           <div className="space-y-2">
-            <div className="font-semibold text-slate-700">Corporate Sign-Off & Seal</div>
+            <div className="font-semibold text-slate-700">Legal Counsel &amp; Corporate Sign-Off</div>
             <div className="mt-4 pt-6 border-b border-dashed border-slate-400" />
             <div className="text-slate-500 text-[11px] flex justify-between">
-              <span>Authorized Officer Signature</span>
+              <span>Authorized Counsel / Officer</span>
               <span>Date</span>
             </div>
           </div>

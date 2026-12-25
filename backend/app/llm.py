@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Protocol, TypeVar
 
@@ -35,11 +36,33 @@ class LLMClient(Protocol):
     ) -> str: ...
 
 
+def _extract_retry_delay(exc: Exception) -> float | None:
+    """Parse server-suggested retry delay (in seconds) from a Gemini 429 error."""
+    msg = str(exc)
+    match = re.search(r"retry in\s+([0-9]+(?:\.[0-9]+)?)s", msg, re.IGNORECASE)
+    if not match:
+        match = re.search(r"['\"]retryDelay['\"]:\s*['\"]([0-9]+(?:\.[0-9]+)?)s['\"]", msg, re.IGNORECASE)
+    if not match:
+        return None
+    return float(match.group(1))
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return "429" in msg or "resource_exhausted" in msg or "quota exceeded" in msg
+
+
+def _is_daily_quota_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return "perday" in msg or "per_day" in msg or "daily" in msg
+
+
 class GeminiClient:
     """Thin wrapper around the google-genai SDK with structured output and simple retries."""
 
-    _EMBED_BATCH = 100
+    _EMBED_BATCH = 50
     _ATTEMPTS = 3
+    _RATE_LIMIT_ATTEMPTS = 6
 
     def __init__(self, api_key: str, model: str, embedding_model: str, embedding_dimensions: int):
         # Imported lazily so the rest of the app (and the tests) never touch the SDK.
@@ -47,21 +70,44 @@ class GeminiClient:
         from google.genai import types
 
         self._genai_types = types
-        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=15000))
+        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
         self.model_name = model
         self._embedding_model = embedding_model
         self._embedding_dimensions = embedding_dimensions
 
     def _retry(self, fn, what: str):
         last_exc: Exception | None = None
-        for attempt in range(1, self._ATTEMPTS + 1):
+        max_attempts = self._ATTEMPTS
+        attempt = 0
+        while attempt < max_attempts:
+            attempt += 1
             try:
                 return fn()
             except Exception as exc:  # SDK raises a variety of transport/API errors
                 last_exc = exc
-                logger.warning("Gemini %s failed (attempt %d/%d): %s", what, attempt, self._ATTEMPTS, exc)
-                if attempt < self._ATTEMPTS:
-                    time.sleep(1.5 * attempt)
+                if _is_rate_limit_error(exc):
+                    if _is_daily_quota_error(exc):
+                        raise LLMError(
+                            f"Gemini {what} daily quota exceeded. Please upgrade your plan or try again tomorrow."
+                        ) from exc
+                    max_attempts = self._RATE_LIMIT_ATTEMPTS
+                    if attempt < max_attempts:
+                        suggested = _extract_retry_delay(exc)
+                        wait_s = min(max((suggested + 1.5) if suggested is not None else 20.0, 5.0), 65.0)
+                        logger.warning(
+                            "Gemini %s hit rate limit (attempt %d/%d); waiting %.1fs before retry",
+                            what,
+                            attempt,
+                            max_attempts,
+                            wait_s,
+                        )
+                        time.sleep(wait_s)
+                        continue
+                else:
+                    logger.warning("Gemini %s failed (attempt %d/%d): %s", what, attempt, max_attempts, exc)
+                    if attempt < max_attempts:
+                        time.sleep(1.5 * attempt)
+                        continue
         raise LLMError(f"Gemini {what} failed: {last_exc}") from last_exc
 
     FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite")

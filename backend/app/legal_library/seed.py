@@ -110,7 +110,7 @@ Section 396. Registration of Foreign Companies.
     },
     {
         "filename": "labour_act_2006.txt",
-        "source_url": "http://bdlaws.minlaw.gov.bd/act-957.html",
+        "source_url": "https://bdlaws.minlaw.gov.bd/act-952.html",
         "content": """BANGLADESH LABOUR ACT, 2006
 Act No. 42 of 2006
 বাংলাদেশ শ্রম আইন, ২০০৬
@@ -160,7 +160,7 @@ Section 61. Fire Precautions and Emergency Exits.
     },
     {
         "filename": "income_tax_act_2023.txt",
-        "source_url": "http://bdlaws.minlaw.gov.bd/act-1440.html",
+        "source_url": "https://nbr.gov.bd/regulations/acts/income-tax-acts/eng/eng",
         "content": """INCOME TAX ACT, 2023
 Act No. 12 of 2023
 আয়কর আইন, ২০২৩

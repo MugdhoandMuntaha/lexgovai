@@ -11,34 +11,33 @@ interface PlanBadgeProps {
 const PLAN_STYLES: Record<string, { label: string; classes: string }> = {
   free: {
     label: 'Free',
-    classes: 'bg-slate-100 text-slate-700 border-slate-300',
+    classes: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   starter: {
     label: 'Starter',
-    classes: 'bg-blue-50 text-blue-700 border-blue-300',
+    classes: 'bg-[#f4fafa] text-[#286666] border-[#cfe2e0]',
   },
   growth: {
     label: 'Growth',
-    classes: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+    classes: 'bg-[#e8f5f4] text-[#0d6e6e] border-[#b7d6d4]',
   },
   professional: {
     label: 'Professional',
-    classes: 'bg-purple-50 text-purple-700 border-purple-300',
+    classes: 'bg-[#0d6e6e] text-white border-[#0d6e6e]',
   },
 };
 
 export function PlanBadge({ planId = 'free', size = 'md' }: PlanBadgeProps) {
   const current = PLAN_STYLES[planId || 'free'] || PLAN_STYLES.free;
   const sizeClasses =
-    size === 'sm' ? 'text-xs px-2 py-0.5 font-medium' : 'text-xs px-2.5 py-1 font-semibold';
+    size === 'sm' ? 'text-[11px] px-2.5 py-0.5 font-semibold' : 'text-xs px-3 py-1 font-semibold';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border ${current.classes} ${sizeClasses}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border whitespace-nowrap ${current.classes} ${sizeClasses}`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
       {current.label}
     </span>
   );
 }
-

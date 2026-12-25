@@ -35,10 +35,10 @@ export function AuthProvider({
   initialData,
   children,
 }: {
-  initialData: MeResponse;
+  initialData: MeResponse | null;
   children: ReactNode;
 }) {
-  const [data, setData] = useState<MeResponse>(initialData);
+  const [data, setData] = useState<MeResponse | null>(initialData);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upgradeModalState, setUpgradeModalState] = useState<UpgradeModalState>({

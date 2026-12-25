@@ -48,6 +48,7 @@ class Worker:
             "send_outbox": self.handle_send_outbox,
             "check_sources": self.handle_check_sources,
             "crawl_sources": self.handle_crawl_sources,
+            "sync_gov_connector": self.handle_sync_gov_connector,
             "fan_out_alerts": self.handle_fan_out_alerts,
             "auto_analysis": self.handle_auto_analysis,
             "check_deadlines": self.handle_check_deadlines,
@@ -90,48 +91,166 @@ class Worker:
                 logger.error(f"Failed to process outbox {item['id']}: {e}")
                 self.db.mark_outbox_failed(item["id"], str(e))
 
+    def _poll_source_structured(self, src: dict[str, Any], workspace_id: str | None = None) -> dict[str, Any]:
+        """Performs SSRF-safe HTTP fetch, UTF-16/UTF-8 decoding, substantive extraction,
+        source-document mismatch validation, 4-status classification, version preservation,
+        and audit logging."""
+        import urllib.error
+        from .source_monitoring import evaluate_poll_result
+
+        url = str(src.get("url") or "")
+        http_status: int | None = None
+        final_url = url
+        content_type = ""
+        raw_bytes = b""
+        fetch_error: str | None = None
+
+        try:
+            if hasattr(self.fetcher, "fetch_raw"):
+                resp = self.fetcher.fetch_raw(url)
+                http_status = int(resp.get("status_code") or 200)
+                final_url = str(resp.get("final_url") or url)
+                content_type = str(resp.get("content_type") or "")
+                raw_bytes = bytes(resp.get("raw_bytes") or b"")
+            else:
+                text, _ = self.fetcher.fetch(url)
+                http_status = 200
+                content_type = "text/plain; charset=utf-8"
+                raw_bytes = text.encode("utf-8")
+        except urllib.error.HTTPError as he:
+            http_status = int(he.code)
+            fetch_error = f"HTTP {he.code}: {he.reason}"
+        except Exception as exc:
+            fetch_error = f"{type(exc).__name__}: {exc}"
+
+        ev = evaluate_poll_result(
+            source=src,
+            http_status=http_status,
+            final_url=final_url,
+            content_type=content_type,
+            raw_bytes=raw_bytes,
+            fetch_error=fetch_error,
+        )
+        ev_dict = ev.to_dict()
+        self.db.update_regulation_source_poll(ev_dict)
+
+        # Preserve version history ONLY on genuine confirmed/potential changes (never on mismatch or false positives!)
+        if ev.change_status in ("CONFIRMED_CHANGE", "POTENTIAL_CHANGE") and not ev.mismatch_detected and ev.extracted_text:
+            reg_id = src.get("regulation_id")
+            if reg_id:
+                version_label = f"v{self.clock.today_dhaka()}-{ev.content_hash[:8]}"
+                self.db.create_regulation_version(
+                    regulation_id=reg_id,
+                    version_label=version_label,
+                    text=ev.extracted_text[:200000],
+                    effective_date=self.clock.today_dhaka(),
+                    status="pending_review",
+                    is_sample=False,
+                )
+            if workspace_id:
+                self.db.create_notification(
+                    workspace_id=workspace_id,
+                    user_id="system",
+                    channel="in_app",
+                    title=f"Regulatory Update ({ev.change_status}): {src['name']}",
+                    link="/monitoring",
+                    body=f"Detected content change at {ev.official_url} (HTTP {ev.http_response_status}). Legal review required.",
+                )
+
+        # Record append-only audit log for every poll attempt
+        if hasattr(self.db, "log_legal_audit"):
+            try:
+                self.db.log_legal_audit(
+                    event_type="source_poll_executed",
+                    entity_type="regulation_source",
+                    entity_id=src["id"],
+                    workspace_id=workspace_id,
+                    verification_status=ev.document_authenticity_status,
+                    details={
+                        "official_url": ev.official_url,
+                        "http_response_status": ev.http_response_status,
+                        "retrieved_document_title": ev.retrieved_document_title,
+                        "source_fetch_status": ev.source_fetch_status,
+                        "extraction_result": ev.extraction_result,
+                        "document_authenticity_status": ev.document_authenticity_status,
+                        "legal_status": ev.legal_status,
+                        "change_status": ev.change_status,
+                        "content_hash": ev.content_hash,
+                        "mismatch_detected": ev.mismatch_detected,
+                        "error_details": ev.error_details,
+                    },
+                )
+            except Exception as audit_exc:
+                logger.warning("Failed to record source poll audit log: %s", audit_exc)
+
+        logger.info(
+            "Poll %s: fetch=%s http=%s auth=%s legal=%s change=%s title=%r",
+            src["id"],
+            ev.source_fetch_status,
+            ev.http_response_status,
+            ev.document_authenticity_status,
+            ev.legal_status,
+            ev.change_status,
+            ev.retrieved_document_title[:80],
+        )
+        return ev_dict
+
     def handle_check_sources(self, payload: dict[str, Any]) -> None:
-        """Polls enabled external sources and creates candidate versions if changed."""
+        """Polls enabled external sources using structured extraction, identity validation & change detection."""
+        workspace_id = payload.get("workspace_id")
         sources = self.db.list_regulation_sources()
         for src in sources:
-            if not src.get("enabled"):
+            if not src.get("enabled") or not src.get("url"):
                 continue
-            url = src.get("url")
-            if not url:
-                continue
+            self._poll_source_structured(src, workspace_id=workspace_id)
 
+    def handle_sync_gov_connector(self, payload: dict[str, Any]) -> None:
+        """Runs one or all official Bangladesh government source connectors with fault isolation."""
+        from .gov_connectors import CONNECTOR_REGISTRY, get_connector
+
+        connector_id = payload.get("connector_id")
+        max_docs = max(1, min(int(payload.get("max_docs") or 2), 10))
+        targets = [connector_id] if connector_id else list(CONNECTOR_REGISTRY.keys())
+
+        for cid in targets:
             try:
-                text, content_hash = self.fetcher.fetch(url)
-                if content_hash != src.get("last_hash"):
-                    logger.info(f"Detected update for source {src['id']} ({src['name']}) at {url}")
-                    self.db.update_regulation_source_check(src["id"], content_hash=content_hash)
-
-                    reg_id = src.get("regulation_id")
-                    if reg_id:
-                        # Create candidate version in draft/pending_review status
-                        version_label = f"v{self.clock.today_dhaka()}-detected"
-                        self.db.create_regulation_version(
-                            regulation_id=reg_id,
-                            version_label=version_label,
-                            text=text,
-                            effective_date=self.clock.today_dhaka(),
-                            status="pending_review",
-                            is_sample=False,
-                        )
-                else:
-                    self.db.update_regulation_source_check(src["id"], content_hash=content_hash)
-            except Exception as e:
-                logger.warning(f"Error checking source {src['id']}: {e}")
-                self.db.update_regulation_source_check(src["id"], error=str(e))
+                connector = get_connector(cid, db=self.db, storage_dir=self.settings.storage_dir)
+                result = connector.sync(max_docs=max_docs)
+                logger.info(
+                    "GovConnector sync %s: status=%s tls=%s http=%s discovered=%d downloaded=%d dup=%d",
+                    cid,
+                    result.get("connection_status"),
+                    result.get("tls_status"),
+                    result.get("http_status"),
+                    result.get("discovered", 0),
+                    result.get("downloaded", 0),
+                    result.get("duplicates", 0),
+                )
+            except Exception as exc:
+                # Strict fault isolation: one failing portal never blocks the others
+                logger.warning("GovConnector sync %s isolated failure: %s", cid, exc)
+                self.db.update_gov_connector_status(
+                    cid,
+                    connection_status="FAILED",
+                    tls_status="UNKNOWN",
+                    http_status=None,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
 
     def handle_crawl_sources(self, payload: dict[str, Any]) -> None:
-        """Runs the headless crawler on configured dynamic portal sources with plan gating and link discovery."""
+        """Runs the headless crawler (or structured HTTP fallback if Playwright is unavailable)."""
         source_id = payload.get("source_id")
         workspace_id = payload.get("workspace_id")
 
+        use_http_fallback = False
         if not self.crawler:
-            from .crawler import PlaywrightCrawlAdapter
-            self.crawler = PlaywrightCrawlAdapter()
+            try:
+                import playwright  # noqa: F401
+                from .crawler import PlaywrightCrawlAdapter
+                self.crawler = PlaywrightCrawlAdapter()
+            except ImportError:
+                logger.info("Playwright not installed; using structured HTTP fetcher with UTF-16/HTML/PDF decoding.")
+                use_http_fallback = True
 
         entitlements = EntitlementService(self.db)
         if workspace_id and not entitlements.has_at_least(workspace_id, "portal_crawler", "on"):
@@ -144,6 +263,10 @@ class Worker:
                 continue
             url = src.get("url")
             if not url:
+                continue
+
+            if use_http_fallback:
+                self._poll_source_structured(src, workspace_id=workspace_id)
                 continue
 
             try:

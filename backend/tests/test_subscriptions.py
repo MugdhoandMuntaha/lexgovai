@@ -237,7 +237,8 @@ def test_capability_matrix_enforcement(client: TestClient, plan_id: str, allowed
         # Test Report Download
         rep_res = client.get(f"/api/action-plans/{plan_id_created}/report")
         assert rep_res.status_code == 200
-        assert "# Compliance Action Plan" in rep_res.text
+        assert "# Compliance Audit Report" in rep_res.text
+        assert "LEGAL SOURCE VERIFICATION SUMMARY" in rep_res.text
     else:
         assert up_res.status_code == 403
         err = up_res.json()
@@ -422,7 +423,7 @@ def test_migration_v1_to_v2(tmp_path: Path):
     db = Database(db_file)
 
     # Check version is now upgraded to latest
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     # Check that legacy records now have workspace_id set to LEGACY_WORKSPACE_ID
     cp = db.get_company("legacy_cp_1")
@@ -452,7 +453,7 @@ def test_migration_v2_to_v3_seeds_regulations_and_preserves_data(tmp_path: Path)
     conn.close()
 
     db = Database(db_file)
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     # Verify sample regulation and versions were seeded
     reg = db.get_regulation("nbr-vat-sro-4.2")
@@ -484,7 +485,7 @@ def test_migration_v3_to_v4_adds_supabase_and_ocr_columns(tmp_path: Path):
     conn.close()
 
     db = Database(db_file)
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     # Verify additive columns exist
     with db._lock:
@@ -517,7 +518,7 @@ def test_migration_v4_to_v5_adds_legal_library_tables_and_fts(tmp_path: Path):
     conn.close()
 
     db = Database(db_file)
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     # Verify new tables exist
     with db._lock:
@@ -539,7 +540,7 @@ def test_migration_v6_to_v7_adds_alert_center_tables(tmp_path: Path):
     """Verifies that database upgrades to V7 additively creating Alert Center tables."""
     db_file = tmp_path / "v7_test.db"
     db = Database(db_file)
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     with db._lock:
         tables = [r[0] for r in db._conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
@@ -559,7 +560,7 @@ def test_migration_v7_to_v8_adds_password_reset_tokens(tmp_path: Path):
     """Verifies that database upgrades to V8 additively creating password_reset_tokens table."""
     db_file = tmp_path / "v8_test.db"
     db = Database(db_file)
-    assert db.get_schema_version() == 8
+    assert db.get_schema_version() == 13
 
     with db._lock:
         tables = [r[0] for r in db._conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]

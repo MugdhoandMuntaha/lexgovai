@@ -32,21 +32,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="text-center mb-6">
-          <span className="text-2xl font-black tracking-tight text-slate-900 select-none">
-            LexGOV <span className="text-emerald-600">AI</span>
-          </span>
-          <p className="mt-1 text-xs text-slate-500 font-medium">Enterprise Regulatory & SOP Intelligence</p>
-        </div>
-      </div>
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200/80 rounded-xl sm:px-10">
-          {children}
-        </div>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#eceeee] p-4 sm:p-6 lg:p-8">
+      {children}
     </div>
   );
 }

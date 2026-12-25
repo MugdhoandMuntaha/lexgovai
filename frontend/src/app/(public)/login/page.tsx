@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Lock, Mail, AlertCircle } from 'lucide-react';
-import { login } from '@/lib/api';
+import { AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { login, forgotPassword } from '@/lib/api';
 import { clearSession } from '@/lib/session';
 import { createClient } from '@/lib/supabase/client';
+import {
+  AuthFloatingInput,
+  AuthLegalModal,
+  AuthSplitShell,
+} from '@/components/AuthSplitShell';
 
 function sanitizeNextUrl(rawNext: string | null): string {
   if (!rawNext) return '/';
@@ -23,11 +27,17 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const rawNext = searchParams.get('next') || searchParams.get('redirect');
   const nextUrl = sanitizeNextUrl(rawNext);
+  const signupHref = nextUrl !== '/' ? `/signup?next=${encodeURIComponent(nextUrl)}` : '/signup';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [mode, setMode] = useState<'login' | 'forgot'>('login');
+  const [forgotMessage, setForgotMessage] = useState<string | null>(null);
+  const [legalTopic, setLegalTopic] = useState<'privacy' | 'terms' | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +57,10 @@ function LoginForm() {
       });
 
       if (!signInError && data.session) {
-        document.cookie = `complianceos_session=${data.session.access_token}; path=/; max-age=604800; SameSite=Lax`;
+        const cookieAttrs = rememberMe
+          ? 'path=/; max-age=604800; SameSite=Lax'
+          : 'path=/; SameSite=Lax';
+        document.cookie = `complianceos_session=${data.session.access_token}; ${cookieAttrs}`;
         clearSession();
         window.location.href = nextUrl;
         return;
@@ -68,93 +81,218 @@ function LoginForm() {
     }
   };
 
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      setError('Enter your registered email address.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    setForgotMessage(null);
+
+    try {
+      const res = await forgotPassword(email.trim());
+      setForgotMessage(res.message || 'If an account exists for this email, a reset link has been prepared.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to send reset request. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">Sign in to your account</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Enter your business email and password to access your workspace
-        </p>
-      </div>
+    <>
+      <AuthSplitShell
+        panelSide="right"
+        panelTitle="Hello, Friend!"
+        panelDescription="Fill up personal information and start your compliance journey with us."
+        panelCtaLabel="Sign Up"
+        panelCtaHref={signupHref}
+      >
+        {mode === 'login' ? (
+          <div>
+            <div className="text-center">
+              <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#0e9e64]">
+                Sign in to Account
+              </h1>
+              <div className="mx-auto mt-3 h-[3px] w-10 rounded-full bg-[#12b875]" />
+              <p className="mt-5 text-xs text-slate-400">
+                Use your work email account to continue
+              </p>
+            </div>
 
-      {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200/80 p-3 text-xs text-rose-700 flex items-start gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                <span>{error}</span>
+              </div>
+            )}
 
-      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="email">
-            Email Address
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="founder@company.com"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
+            <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+              <AuthFloatingInput
+                id="email"
+                name="email"
+                type="email"
+                label="Email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={setEmail}
+              />
+
+              <AuthFloatingInput
+                id="password"
+                name="password"
+                type="password"
+                label="Password"
+                autoComplete="current-password"
+                required
+                allowTogglePassword
+                value={password}
+                onChange={setPassword}
+              />
+
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-slate-600 select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#12b875] accent-[#12b875] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12b875]"
+                  />
+                  <span>Remember me</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setForgotMessage(null);
+                    setMode('forgot');
+                  }}
+                  className="font-semibold text-slate-700 transition-colors hover:text-[#0e935d] focus-visible:outline-none focus-visible:underline"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+
+              <div className="flex justify-center pt-4">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="inline-flex h-11 min-w-[176px] cursor-pointer items-center justify-center rounded-full bg-[#12b875] px-10 text-[13px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-[#0ea366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12b875] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isLoading ? 'Signing in...' : 'Sign In'}
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-8 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+              <button
+                type="button"
+                onClick={() => setLegalTopic('privacy')}
+                className="transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:underline"
+              >
+                Privacy Policy
+              </button>
+              <span aria-hidden="true">•</span>
+              <button
+                type="button"
+                onClick={() => setLegalTopic('terms')}
+                className="transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:underline"
+              >
+                Terms &amp; Conditions
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div>
+            <div className="text-center">
+              <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#0e9e64]">
+                Reset Password
+              </h1>
+              <div className="mx-auto mt-3 h-[3px] w-10 rounded-full bg-[#12b875]" />
+              <p className="mt-5 text-xs text-slate-400">
+                Enter your email to receive a password reset link
+              </p>
+            </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="password">
-            Password
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden transition-all"
-            />
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {forgotMessage && (
+              <div className="mt-5 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0e935d]" />
+                <span>{forgotMessage}</span>
+              </div>
+            )}
+
+            <form className="mt-6 space-y-4" onSubmit={handleForgotSubmit} noValidate>
+              <AuthFloatingInput
+                id="reset-email"
+                name="email"
+                type="email"
+                label="Email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={setEmail}
+              />
+
+              <div className="flex justify-center pt-3">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="inline-flex h-11 min-w-[176px] cursor-pointer items-center justify-center rounded-full bg-[#12b875] px-10 text-[13px] font-semibold tracking-wide text-white transition-colors duration-150 hover:bg-[#0ea366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12b875] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isLoading ? 'Sending...' : 'Send Reset Link'}
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setForgotMessage(null);
+                  setMode('login');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-[#0e935d] focus-visible:outline-none focus-visible:underline"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Sign In</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
+      </AuthSplitShell>
 
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 px-4 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 transition-all cursor-pointer"
-        >
-          <span>{isLoading ? 'Signing in...' : 'Sign In'}</span>
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </form>
-
-      <div className="text-center pt-3 border-t border-slate-100">
-        <p className="text-xs text-slate-500">
-          Don&apos;t have an account?{' '}
-          <Link
-            href={nextUrl !== '/' ? `/signup?next=${encodeURIComponent(nextUrl)}` : '/signup'}
-            className="font-semibold text-emerald-600 hover:text-emerald-500 hover:underline"
-          >
-            Sign up
-          </Link>
-        </p>
-      </div>
-    </div>
+      <AuthLegalModal topic={legalTopic} onClose={() => setLegalTopic(null)} />
+    </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-slate-100" />}>
+    <Suspense
+      fallback={
+        <div className="h-[580px] w-full max-w-[960px] animate-pulse rounded-[20px] bg-white shadow-[0_16px_48px_rgba(15,23,42,0.08)]" />
+      }
+    >
       <LoginForm />
     </Suspense>
   );
 }
-

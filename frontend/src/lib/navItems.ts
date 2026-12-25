@@ -60,7 +60,7 @@ export const navItems: NavItem[] = [
     href: '/assistant',
     label: 'Assistant',
     icon: Bot,
-    primary: true,
+    primary: false,
     capability: 'ai_assistant',
   },
 
@@ -134,7 +134,7 @@ export const navItems: NavItem[] = [
     href: '/pricing',
     label: 'Pricing',
     icon: CreditCard,
-    primary: false,
+    primary: true,
   },
   {
     href: '/account',

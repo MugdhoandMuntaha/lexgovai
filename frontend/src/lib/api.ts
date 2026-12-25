@@ -17,6 +17,7 @@ import {
   MeResponse,
   MonitoredSourceItem,
   MonitoredSubscriptionItem,
+  MonitoringStatusResponse,
   NewsItem,
   NotificationItem,
   PipelineEvent,
@@ -200,6 +201,10 @@ export function updateChecklistItem(itemId: string, done: boolean): Promise<Chec
 // ---------------------------------------------------------------------------
 // Core Pipeline
 // ---------------------------------------------------------------------------
+
+export function listCompanyProfiles(): Promise<CompanyProfile[]> {
+  return request('/company-profiles', undefined, 'Failed to load company profiles');
+}
 
 export function createCompanyProfile(data: {
   company_name: string;
@@ -515,6 +520,54 @@ export function unsubscribeMonitor(regulationId: string): Promise<{ ok: boolean 
     `/monitoring/subscriptions/${encodeURIComponent(regulationId)}`,
     { method: 'DELETE' },
     'Failed to unsubscribe from source monitoring',
+  );
+}
+
+export function triggerSourceCrawl(sourceId: string): Promise<{ ok: boolean; message: string }> {
+  return request(
+    `/monitoring/sources/${encodeURIComponent(sourceId)}/crawl`,
+    { method: 'POST' },
+    'Failed to trigger source crawl',
+  );
+}
+
+export function getMonitoringStatus(): Promise<MonitoringStatusResponse> {
+  return request('/monitoring/status', undefined, 'Failed to fetch monitoring status');
+}
+
+export function getMonitoringIntelligence(): Promise<{
+  company_context: {
+    company_name?: string | null;
+    industry?: string | null;
+    country: string;
+    uploaded_sops_count: number;
+  };
+  items: Record<string, unknown>[];
+}> {
+  return request('/monitoring/intelligence', undefined, 'Failed to fetch regulatory intelligence');
+}
+
+export function getMonitoringIntelligenceDetail(sourceId: string): Promise<Record<string, unknown>> {
+  return request(
+    `/monitoring/intelligence/${encodeURIComponent(sourceId)}`,
+    undefined,
+    'Failed to fetch regulatory item dossier',
+  );
+}
+
+export function submitMonitoringReview(
+  sourceId: string,
+  action: string,
+  note: string,
+): Promise<{ ok: boolean; review_event: Record<string, unknown> }> {
+  return request(
+    `/monitoring/intelligence/${encodeURIComponent(sourceId)}/review`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, note }),
+    },
+    'Failed to submit review decision',
   );
 }
 
@@ -1253,4 +1306,372 @@ export function testSendAlert(data: {
 
 export function getAlertStats(): Promise<{ delivery_stats: Record<string, any> }> {
   return request('/alerts/stats', undefined, 'Failed to fetch delivery stats');
+}
+
+// ---------------------------------------------------------------------------
+// Official Bangladesh Government Data Acquisition Connectors (Schema V11)
+// ---------------------------------------------------------------------------
+export interface GovConnectorFetchLog {
+  id: string;
+  connector_id: string;
+  target_url: string;
+  attempted_at: string;
+  http_status: number | null;
+  bytes_received: number;
+  links_discovered: number;
+  docs_downloaded: number;
+  docs_duplicates: number;
+  fetch_status: string;
+  error_details: string | null;
+  duration_ms: number;
+}
+
+export interface GovConnectorItem {
+  id: string;
+  name: string;
+  authority: string;
+  base_url: string;
+  official_domain: string;
+  access_method: string;
+  polling_schedule: string;
+  enabled: number;
+  connection_status: string;
+  tls_status: string;
+  last_attempted_at: string | null;
+  last_successful_at: string | null;
+  last_http_status: number | null;
+  last_error: string | null;
+  documents_discovered: number;
+  documents_downloaded: number;
+  stored_documents_count: number;
+  extracted_documents_count: number;
+  recent_logs: GovConnectorFetchLog[];
+}
+
+export interface GovConnectorsResponse {
+  summary: {
+    total_connectors: number;
+    connected: number;
+    tls_errors: number;
+    failed: number;
+    pending: number;
+    total_acquired_documents: number;
+    total_extracted_documents: number;
+    documents_needing_ocr: number;
+  };
+  connectors: GovConnectorItem[];
+}
+
+export interface AcquiredDocumentItem {
+  id: string;
+  connector_id: string;
+  source_url: string;
+  final_url: string;
+  local_file_path: string;
+  downloaded_at: string;
+  http_status: number;
+  content_type: string;
+  file_size: number;
+  sha256_hash: string;
+  document_title: string;
+  document_number: string | null;
+  issuing_authority: string;
+  language: string;
+  file_format: string;
+  page_count: number;
+  is_ocr_machine_extracted: number;
+  extraction_method: string;
+  fetch_status: string;
+  extraction_status: string;
+  identity_status: string;
+  provision_verification_status: string;
+  legal_status: string;
+  applicability_status: string;
+  sop_impact_status: string;
+  gap_confirmation_status: string;
+  detected_sections_count: number;
+  extraction_error: string | null;
+  latest_version: number;
+  updated_at: string;
+}
+
+export function getGovConnectors(): Promise<GovConnectorsResponse> {
+  return request<GovConnectorsResponse>(
+    '/monitoring/connectors',
+    undefined,
+    'Failed to load official government connectors',
+  );
+}
+
+export function syncGovConnector(
+  connectorId: string,
+  maxDocs = 2,
+): Promise<{ ok: boolean; connector_id: string; job: Record<string, unknown> | null }> {
+  return request(
+    `/monitoring/connectors/${encodeURIComponent(connectorId)}/sync`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_docs: maxDocs }),
+    },
+    'Failed to enqueue connector sync',
+  );
+}
+
+export function getAcquiredDocuments(
+  connectorId?: string,
+  limit = 50,
+): Promise<{ total: number; documents: AcquiredDocumentItem[] }> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  if (connectorId) qs.set('connector_id', connectorId);
+  return request(
+    `/monitoring/acquired-documents?${qs.toString()}`,
+    undefined,
+    'Failed to load acquired government documents',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Real Extracted Legal Provisions & Human Review Workflow (Schema V12)
+// ---------------------------------------------------------------------------
+export interface ExtractedProvisionItem {
+  id: string;
+  document_id: string;
+  document_version: number;
+  source_url: string;
+  doc_final_url?: string;
+  document_title: string | null;
+  document_number: string | null;
+  issuing_authority: string | null;
+  publication_date: string | null;
+  effective_date: string | null;
+  chapter_label: string | null;
+  section_number: string | null;
+  subsection_number: string | null;
+  clause_number: string | null;
+  heading: string | null;
+  verbatim_text: string;
+  corrected_text: string | null;
+  language: string;
+  page_number: number;
+  extraction_method: string;
+  extraction_confidence: number;
+  is_ocr_machine_extracted: number;
+  review_status: string;
+  verified_by: string | null;
+  verified_at: string | null;
+  review_note: string | null;
+  connector_id?: string;
+  file_format?: string;
+  sha256_hash?: string;
+  document_kind?: string;
+  updated_at: string;
+}
+
+export interface ProvisionCounts {
+  total: number;
+  pending_review: number;
+  verified: number;
+  rejected: number;
+  superseded: number;
+  by_status: Record<string, number>;
+}
+
+export interface VerifiedIntelligenceItem {
+  provision_id: string;
+  document_id: string;
+  is_verified: boolean;
+  review_status: string;
+  verified_by: string | null;
+  verified_at: string | null;
+  citation: {
+    document_title: string;
+    document_number: string | null;
+    issuing_authority: string;
+    section_citation: string;
+    chapter_label: string | null;
+    publication_date: string | null;
+    effective_date: string | null;
+    document_version: number;
+    page_number: number;
+    language: string;
+    official_url: string;
+    sha256_hash: string | null;
+  };
+  A_verified_legal_requirement: string;
+  B_plain_language_explanation: string;
+  C_why_applies_to_company: {
+    classification: string;
+    rationale: string;
+    company_name: string | null;
+    industry: string | null;
+  };
+  D_related_sops_and_controls: Array<{
+    mapping_id: string;
+    sop_name: string;
+    sop_section: string;
+    existing_control: string;
+    why_related: string;
+    required_action: string;
+  }>;
+  E_compliance_findings: Array<{
+    finding_id: string;
+    title: string;
+    affected_provision: string;
+    affected_sop_and_section: string;
+    finding_classification: string;
+    severity: string;
+    responsible_role: string;
+    required_next_action: string;
+    status: string;
+  }>;
+  F_recommended_corrective_action: Array<{
+    action_id: string;
+    required_action: string;
+    responsible_role: string;
+    status: string;
+  }>;
+}
+
+export function getExtractedProvisions(params?: {
+  documentId?: string;
+  pendingOnly?: boolean;
+  verifiedOnly?: boolean;
+  limit?: number;
+}): Promise<{ counts: ProvisionCounts; total: number; provisions: ExtractedProvisionItem[] }> {
+  const qs = new URLSearchParams();
+  if (params?.documentId) qs.set('document_id', params.documentId);
+  if (params?.pendingOnly) qs.set('pending_only', 'true');
+  if (params?.verifiedOnly) qs.set('verified_only', 'true');
+  qs.set('limit', String(params?.limit ?? 150));
+  return request(`/monitoring/provisions?${qs.toString()}`, undefined, 'Failed to load extracted provisions');
+}
+
+export function reviewExtractedProvision(
+  provisionId: string,
+  body: {
+    review_status: string;
+    note: string;
+    document_identity_verified: boolean;
+    provision_number_verified: boolean;
+    extraction_confirmed: boolean;
+    corrected_text?: string;
+  },
+): Promise<{ ok: boolean; provision: ExtractedProvisionItem }> {
+  return request(
+    `/monitoring/provisions/${encodeURIComponent(provisionId)}/review`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    'Failed to submit provision review',
+  );
+}
+
+export function getVerifiedIntelligence(): Promise<{
+  total: number;
+  counts: ProvisionCounts;
+  items: VerifiedIntelligenceItem[];
+}> {
+  return request('/monitoring/verified-intelligence', undefined, 'Failed to load verified legal intelligence');
+}
+
+export function getProvisionDetail(provisionId: string): Promise<{
+  provision: ExtractedProvisionItem & {
+    amendment_status?: string;
+    in_force_status?: string;
+    superseded_by_provision_id?: string | null;
+    applicable_from_date?: string | null;
+    applicable_until_date?: string | null;
+  };
+  review_logs: Array<{
+    id: string;
+    previous_status: string | null;
+    new_status: string;
+    reviewer: string;
+    note: string;
+    reviewed_at: string;
+  }>;
+  intelligence: Record<string, unknown>;
+  evidence_records: Array<{
+    id: string;
+    finding_id: string;
+    evidence_status: string;
+    evidence_note: string;
+    evidence_reference: string | null;
+    reviewer: string;
+    reviewed_at: string;
+  }>;
+  corrective_actions: Array<{
+    action_id: string;
+    finding_id: string;
+    legal_source_label: string;
+    affected_sop_and_section: string;
+    risk_rationale: string;
+    responsible_role: string;
+    required_action: string;
+    internal_deadline: string | null;
+    statutory_deadline: string | null;
+    required_evidence: string;
+    evidence_status: string;
+    status: string;
+    reviewer: string | null;
+    closure_note: string | null;
+    closed_at: string | null;
+    history: Array<{ event: string; actor: string; at: string; note: string }>;
+  }>;
+  audit_logs: Array<{ id: string; event_type: string; actor_id: string | null; verification_status: string | null; created_at: string; details: Record<string, unknown> }>;
+}> {
+  return request(`/monitoring/provisions/${encodeURIComponent(provisionId)}`, undefined, 'Failed to load provision detail');
+}
+
+export function reviewProvisionFull(
+  provisionId: string,
+  body: Record<string, unknown>,
+): Promise<{ ok: boolean; provision: ExtractedProvisionItem }> {
+  return request(
+    `/monitoring/provisions/${encodeURIComponent(provisionId)}/review`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    'Failed to save provision review',
+  );
+}
+
+export function recordComplianceEvidence(
+  provisionId: string,
+  body: {
+    finding_id: string;
+    evidence_status: string;
+    evidence_note: string;
+    evidence_reference?: string;
+  },
+): Promise<{ ok: boolean }> {
+  return request(
+    `/monitoring/provisions/${encodeURIComponent(provisionId)}/evidence`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    'Failed to record evidence assessment',
+  );
+}
+
+export function updateVerifiedCorrectiveAction(
+  actionId: string,
+  body: { status: string; note: string; evidence_status?: string; internal_deadline?: string },
+): Promise<{ ok: boolean }> {
+  return request(
+    `/monitoring/corrective-actions/${encodeURIComponent(actionId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    'Failed to update corrective action',
+  );
 }

@@ -69,9 +69,16 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const isPublicAuthRoute = pathname === '/login' || pathname === '/signup';
+  const isPublicBrowseRoute = pathname === '/' || pathname === '/pricing';
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-current-path', sanitizeNextUrl(pathname + search));
+  if (accessToken) {
+    requestHeaders.set('Authorization', `Bearer ${accessToken}`);
+  }
 
   if (!isAuthenticated) {
-    if (!isPublicAuthRoute) {
+    if (!isPublicAuthRoute && !isPublicBrowseRoute) {
       const fullPath = pathname + search;
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('next', sanitizeNextUrl(fullPath));
@@ -79,10 +86,15 @@ export async function proxy(request: NextRequest) {
       res.headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
       return res;
     }
-    if (hasReauth) {
-      response.cookies.delete('complianceos_session');
+    const publicRes = NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
+    if (hasReauth && isPublicAuthRoute) {
+      publicRes.cookies.delete('complianceos_session');
     }
-    return response;
+    return publicRes;
   }
 
   if (isPublicAuthRoute) {
@@ -94,14 +106,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-current-path', sanitizeNextUrl(pathname + search));
-  if (accessToken) {
-    requestHeaders.set('Authorization', `Bearer ${accessToken}`);
-  }
-
-  response.headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
-  return response;
+  const authedRes = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  authedRes.headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
+  return authedRes;
 }
 
 export const config = {

@@ -858,7 +858,7 @@ def create_app(
             llm_configured=svc.llm is not None,
         )
 
-    @protected_router.get("/plans")
+    @public_router.get("/plans")
     def get_plans():
         """Single source of truth for plans, pricing, capabilities and limits."""
         res = []
@@ -972,6 +972,10 @@ def create_app(
             done_at=updated["done_at"],
             created_at=updated["created_at"],
         )
+
+    @protected_router.get("/company-profiles", response_model=list[CompanyProfile])
+    def list_company_profiles(workspace: dict[str, Any] = Depends(get_current_workspace)):
+        return svc.db.list_companies(workspace["id"])
 
     @protected_router.post("/company-profile", response_model=CompanyProfile)
     def create_company_profile(
@@ -1438,6 +1442,7 @@ def create_app(
         results = []
         for s in sources:
             reg = reg_map.get(s.get("regulation_id", ""), {})
+            fetch_st = s.get("source_fetch_status") or ("PENDING" if not s.get("last_checked") else ("FAILED" if s.get("last_error") else "SUCCESS"))
             results.append({
                 "id": s["id"],
                 "name": s["name"],
@@ -1448,9 +1453,28 @@ def create_app(
                 "kind": s["kind"],
                 "url": s.get("url"),
                 "enabled": bool(s.get("enabled")),
+                "poll_interval": s.get("poll_interval", 86400),
+                "official_authority": s.get("official_authority") or "Unknown Authority",
+                "official_domain": s.get("official_domain"),
+                "source_type": s.get("source_type") or "official_portal",
+                "document_number": s.get("document_number"),
+                "retrieved_document_title": s.get("retrieved_document_title"),
+                "http_response_status": s.get("http_response_status"),
                 "last_checked": s.get("last_checked"),
+                "last_attempted_fetch": s.get("last_attempted_fetch"),
+                "last_successful_fetch": s.get("last_successful_fetch"),
+                "last_successful_extraction": s.get("last_successful_extraction"),
+                "last_confirmed_change": s.get("last_confirmed_change"),
+                "content_hash": s.get("last_hash"),
                 "last_error": s.get("last_error"),
-                "status": "healthy" if not s.get("last_error") else "failing",
+                "failure_count": int(s.get("failure_count") or 0),
+                # Four strictly separated status dimensions
+                "source_fetch_status": fetch_st,
+                "extraction_result": s.get("extraction_result") or "PENDING",
+                "document_authenticity_status": s.get("document_authenticity_status") or "UNVERIFIED",
+                "legal_status": s.get("legal_status") or "UNKNOWN",
+                "change_status": s.get("change_status") or "NO_CHANGE",
+                "status": "failing" if (fetch_st in ("FAILED", "PARTIAL") or s.get("last_error")) else ("healthy" if fetch_st == "SUCCESS" else "pending"),
             })
         return {"sources": results}
 
@@ -1498,6 +1522,128 @@ def create_app(
             raise HTTPException(status_code=404, detail="Subscription not found in your workspace.")
         return {"ok": True}
 
+    @protected_router.get("/monitoring/status")
+    def get_monitoring_status(workspace: dict[str, Any] = Depends(get_current_workspace)):
+        """Returns accurate live monitoring metrics and job queue stats (never counts queued jobs as completed polls)."""
+        stats = svc.db.get_queue_stats()
+        sources = svc.db.list_regulation_sources()
+        checked_count = sum(1 for s in sources if s.get("last_successful_fetch"))
+        failing_count = sum(
+            1 for s in sources
+            if (s.get("source_fetch_status") in ("FAILED", "PARTIAL") or s.get("last_error"))
+        )
+        mismatched_count = sum(
+            1 for s in sources
+            if "MISMATCH" in str(s.get("last_error") or "").upper()
+        )
+        return {
+            "total_sources": len(sources),
+            "checked_sources": checked_count,
+            "failing_sources": failing_count,
+            "mismatched_sources": mismatched_count,
+            "queue": {
+                "pending": int(stats.get("pending_count", stats.get("pending", 0))),
+                "running": int(stats.get("running_count", stats.get("running", 0))),
+                "completed": int(stats.get("completed_count", stats.get("completed", 0))),
+                "failed": int(stats.get("dead_letter_count", stats.get("dead_letter", stats.get("failed", 0)))),
+            },
+        }
+
+    @protected_router.get("/monitoring/intelligence")
+    def get_monitoring_intelligence(workspace: dict[str, Any] = Depends(get_current_workspace)):
+        """Returns 7-question Regulatory Intelligence & Compliance Impact summaries for all monitored sources."""
+        from .impact_center import build_regulatory_intelligence_item
+
+        sources = svc.db.list_regulation_sources()
+        companies = svc.db.list_companies(workspace["id"])
+        company = companies[0] if companies else None
+        docs = svc.db.list_documents(workspace["id"])
+
+        items = [
+            build_regulatory_intelligence_item(
+                db=svc.db,
+                source=s,
+                workspace_id=workspace["id"],
+                company=company,
+                documents=docs,
+                include_full_text=False,
+            )
+            for s in sources
+        ]
+        return {
+            "company_context": {
+                "company_name": company.get("company_name") if company else None,
+                "industry": company.get("industry") if company else None,
+                "country": company.get("country") if company else "Bangladesh",
+                "uploaded_sops_count": len(docs),
+            },
+            "items": items,
+        }
+
+    @protected_router.get("/monitoring/intelligence/{source_id}")
+    def get_monitoring_intelligence_detail(
+        source_id: str,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Returns the full 15-section Regulatory Intelligence & Compliance Impact dossier."""
+        from .impact_center import build_regulatory_intelligence_item
+
+        src = svc.db.get_regulation_source(source_id)
+        if not src:
+            raise HTTPException(status_code=404, detail="Monitored regulatory source not found.")
+        companies = svc.db.list_companies(workspace["id"])
+        company = companies[0] if companies else None
+        docs = svc.db.list_documents(workspace["id"])
+        return build_regulatory_intelligence_item(
+            db=svc.db,
+            source=src,
+            workspace_id=workspace["id"],
+            company=company,
+            documents=docs,
+            include_full_text=True,
+        )
+
+    @protected_router.post("/monitoring/intelligence/{source_id}/review")
+    def submit_monitoring_review(
+        source_id: str,
+        body: dict[str, Any],
+        user: dict[str, Any] = Depends(get_current_user),
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Logs a human review decision or false-positive challenge into the append-only audit trail."""
+        src = svc.db.get_regulation_source(source_id)
+        if not src:
+            raise HTTPException(status_code=404, detail="Monitored regulatory source not found.")
+        action = str(body.get("action") or "").strip().lower()
+        allowed_actions = {
+            "challenge_false_positive",
+            "flag_legal_review",
+            "request_evidence",
+            "confirm_applicable",
+            "mark_not_applicable",
+        }
+        if action not in allowed_actions:
+            raise HTTPException(status_code=400, detail=f"Invalid action. Must be one of: {', '.join(sorted(allowed_actions))}.")
+        note = str(body.get("note") or "").strip()
+        if not note:
+            raise HTTPException(status_code=400, detail="A written rationale/note is required for auditability.")
+
+        event = svc.db.log_legal_audit(
+            event_type=f"human_review_{action}",
+            entity_type="regulation_source",
+            entity_id=source_id,
+            workspace_id=workspace["id"],
+            actor_id=user.get("email") or user.get("id"),
+            verification_status=action.upper(),
+            details={
+                "action": action,
+                "note": note,
+                "actor_email": user.get("email"),
+                "previous_legal_status": src.get("legal_status"),
+            },
+        )
+        return {"ok": True, "review_event": event}
+
     @protected_router.post("/monitoring/sources/{source_id}/crawl")
     def trigger_source_crawl(
         source_id: str,
@@ -1512,6 +1658,429 @@ def create_app(
             idempotency_key=f"crawl_{workspace['id']}_{source_id}_{int(time.time())}",
         )
         return {"ok": True, "message": "Portal crawl enqueued", "job": job}
+
+    # -----------------------------------------------------------------------
+    # Official Bangladesh Government Data Acquisition Connectors (Schema V11)
+    # -----------------------------------------------------------------------
+    @protected_router.get("/monitoring/connectors")
+    def list_gov_connectors_endpoint(
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Lists all 7 official Bangladesh government source connectors with real connection,
+        TLS status, counts, and recent fetch logs."""
+        connectors = svc.db.list_gov_connectors()
+        logs = svc.db.list_connector_fetch_logs(limit=40)
+        docs = svc.db.list_acquired_documents(limit=200)
+        docs_by_connector: dict[str, int] = {}
+        extracted_by_connector: dict[str, int] = {}
+        ocr_needed_count = 0
+        for d in docs:
+            cid = str(d.get("connector_id") or "")
+            docs_by_connector[cid] = docs_by_connector.get(cid, 0) + 1
+            if d.get("extraction_status") in ("SUCCESS", "PARTIAL"):
+                extracted_by_connector[cid] = extracted_by_connector.get(cid, 0) + 1
+            if d.get("is_ocr_machine_extracted"):
+                ocr_needed_count += 1
+
+        enriched = []
+        for c in connectors:
+            cid = c["id"]
+            c_logs = [l for l in logs if l.get("connector_id") == cid][:5]
+            enriched.append({
+                **c,
+                "stored_documents_count": docs_by_connector.get(cid, 0),
+                "extracted_documents_count": extracted_by_connector.get(cid, 0),
+                "recent_logs": c_logs,
+            })
+
+        return {
+            "summary": {
+                "total_connectors": len(connectors),
+                "connected": sum(1 for c in connectors if c.get("connection_status") == "CONNECTED"),
+                "tls_errors": sum(1 for c in connectors if c.get("connection_status") == "TLS_ERROR"),
+                "failed": sum(1 for c in connectors if c.get("connection_status") == "FAILED"),
+                "pending": sum(1 for c in connectors if c.get("connection_status") in (None, "PENDING", "NOT_SYNCED")),
+                "total_acquired_documents": len(docs),
+                "total_extracted_documents": sum(extracted_by_connector.values()),
+                "documents_needing_ocr": ocr_needed_count,
+            },
+            "connectors": enriched,
+        }
+
+    @protected_router.post("/monitoring/connectors/{connector_id}/sync")
+    def sync_gov_connector_endpoint(
+        connector_id: str,
+        body: dict[str, Any] | None = None,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Enqueues a fault-isolated background acquisition sync for an official Bangladesh government portal."""
+        conn = svc.db.get_gov_connector(connector_id)
+        if not conn:
+            raise HTTPException(status_code=404, detail=f"Unknown government connector '{connector_id}'.")
+        raw_max = (body or {}).get("max_docs", 2)
+        try:
+            max_docs = max(1, min(int(raw_max), 10))
+        except (TypeError, ValueError):
+            max_docs = 2
+        job = svc.db.enqueue_job(
+            job_type="sync_gov_connector",
+            payload={"connector_id": connector_id, "max_docs": max_docs, "workspace_id": workspace["id"]},
+            idempotency_key=f"gov_sync_{connector_id}_{int(time.time())}",
+        )
+        return {"ok": True, "connector_id": connector_id, "job": job}
+
+    @protected_router.get("/monitoring/acquired-documents")
+    def list_acquired_documents_endpoint(
+        connector_id: str | None = None,
+        limit: int = 50,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Lists preserved real official documents with SHA-256 hash, extraction status, and all 8 separated stages."""
+        clamped = max(1, min(limit, 200))
+        docs = svc.db.list_acquired_documents(connector_id=connector_id, limit=clamped)
+        return {"total": len(docs), "documents": docs}
+
+    @protected_router.get("/monitoring/acquired-documents/{doc_id}")
+    def get_acquired_document_detail_endpoint(
+        doc_id: str,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Returns an acquired official document with immutable version history, pages, and extracted provisions."""
+        doc = svc.db.get_acquired_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Acquired document not found.")
+        versions = svc.db.list_acquired_document_versions(doc_id)
+        pages = svc.db.list_acquired_document_pages(doc_id)
+        provisions = svc.db.list_extracted_provisions(document_id=doc_id, limit=200)
+        return {
+            "document": doc,
+            "versions": versions,
+            "pages": pages,
+            "provisions": provisions,
+        }
+
+    @protected_router.get("/monitoring/acquired-documents/{doc_id}/file")
+    def download_acquired_document_file(
+        doc_id: str,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Safely serves the preserved original government PDF/HTML file for human side-by-side verification."""
+        from pathlib import Path
+        from fastapi.responses import FileResponse
+
+        doc = svc.db.get_acquired_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Acquired document not found.")
+        raw_path = Path(str(doc.get("local_file_path") or "")).resolve()
+        allowed_root = (svc.settings.storage_dir / "gov_documents").resolve()
+        if not str(raw_path).startswith(str(allowed_root)) or not raw_path.is_file():
+            raise HTTPException(status_code=404, detail="Original preserved file not found on disk.")
+        ext = str(doc.get("file_format") or "bin").lower()
+        media = "application/pdf" if ext == "pdf" else ("text/html; charset=utf-8" if ext == "html" else "application/octet-stream")
+        return FileResponse(
+            path=str(raw_path),
+            media_type=media,
+            filename=f"{doc.get('connector_id', 'gov')}-{doc.get('sha256_hash', '')[:12]}.{ext}",
+            headers={"Content-Disposition": f'inline; filename="{raw_path.name}"'},
+        )
+
+    @protected_router.post("/monitoring/acquired-documents/{doc_id}/extract")
+    def extract_acquired_document_provisions_endpoint(
+        doc_id: str,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Extracts structural legal provisions (verbatim Bangla/English) from a preserved acquired document."""
+        from .provision_engine import extract_provisions_from_document
+
+        doc = svc.db.get_acquired_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Acquired document not found.")
+        provs = extract_provisions_from_document(svc.db, doc_id)
+        return {
+            "ok": True,
+            "document_id": doc_id,
+            "extracted_count": len(provs),
+            "provisions": provs,
+        }
+
+    # -----------------------------------------------------------------------
+    # Real Extracted Provisions & Human Legal Review Workflow (Schema V12)
+    # -----------------------------------------------------------------------
+    @protected_router.get("/monitoring/provisions")
+    def list_extracted_provisions_endpoint(
+        document_id: str | None = None,
+        review_status: str | None = None,
+        pending_only: bool = False,
+        verified_only: bool = False,
+        language: str | None = None,
+        limit: int = 100,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Lists extracted legal provisions with honest verification counts and filters."""
+        clamped = max(1, min(limit, 300))
+        statuses: list[str] | None = None
+        if pending_only:
+            statuses = [
+                "EXTRACTED",
+                "EXTRACTION_REVIEW_REQUIRED",
+                "IDENTITY_VERIFICATION_REQUIRED",
+                "LEGAL_VERIFICATION_REQUIRED",
+            ]
+        elif verified_only:
+            statuses = ["VERIFIED"]
+        items = svc.db.list_extracted_provisions(
+            document_id=document_id,
+            review_status=review_status,
+            review_statuses=statuses,
+            language=language,
+            limit=clamped,
+        )
+        counts = svc.db.get_provision_summary_counts()
+        return {"counts": counts, "total": len(items), "provisions": items}
+
+    @protected_router.get("/monitoring/provisions/{provision_id}")
+    def get_extracted_provision_detail_endpoint(
+        provision_id: str,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Returns full verbatim provision text, parent document provenance, review logs, and Impact Center output."""
+        from .impact_center import build_verified_provision_intelligence
+
+        prov = svc.db.get_extracted_provision(provision_id)
+        if not prov:
+            raise HTTPException(status_code=404, detail="Extracted provision not found.")
+        logs = svc.db.list_provision_review_logs(provision_id)
+        companies = svc.db.list_companies(workspace["id"])
+        company = companies[0] if companies else None
+        docs = svc.db.list_documents(workspace["id"])
+        intel = build_verified_provision_intelligence(
+            db=svc.db,
+            provision=prov,
+            workspace_id=workspace["id"],
+            company=company,
+            documents=docs,
+            persist_actions=bool(prov.get("review_status") == "VERIFIED"),
+        )
+        evidence_records = svc.db.list_compliance_evidence(workspace["id"], provision_id)
+        actions = svc.db.list_verified_corrective_actions(workspace["id"], provision_id)
+        audit_logs = svc.db.list_legal_audit_logs(entity_type="extracted_provision", entity_id=provision_id, limit=50)
+        return {
+            "provision": prov,
+            "review_logs": logs,
+            "intelligence": intel,
+            "evidence_records": evidence_records,
+            "corrective_actions": actions,
+            "audit_logs": audit_logs,
+        }
+
+    @protected_router.post("/monitoring/provisions/{provision_id}/review")
+    def review_extracted_provision_endpoint(
+        provision_id: str,
+        body: dict[str, Any],
+        user: dict[str, Any] = Depends(get_current_user),
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Records a human legal review decision. Enforces identity, provision number, and extraction checks for VERIFIED."""
+        new_status = str(body.get("review_status") or "").strip().upper()
+        note = str(body.get("note") or "").strip()
+        reviewer = str(user.get("email") or user.get("full_name") or user.get("id") or "reviewer")
+        try:
+            # Optional amendment / section / effective-date updates submitted alongside review
+            if any(
+                body.get(k) is not None
+                for k in (
+                    "amendment_status",
+                    "in_force_status",
+                    "effective_date",
+                    "applicable_from_date",
+                    "applicable_until_date",
+                    "superseded_by_provision_id",
+                    "section_number",
+                    "subsection_number",
+                    "clause_number",
+                )
+            ):
+                svc.db.update_provision_amendment_metadata(
+                    provision_id,
+                    reviewer=reviewer,
+                    note=note or "Updated during legal review.",
+                    amendment_status=body.get("amendment_status"),
+                    in_force_status=body.get("in_force_status"),
+                    superseded_by_provision_id=body.get("superseded_by_provision_id"),
+                    effective_date=body.get("effective_date"),
+                    applicable_from_date=body.get("applicable_from_date"),
+                    applicable_until_date=body.get("applicable_until_date"),
+                    section_number=body.get("section_number"),
+                    subsection_number=body.get("subsection_number"),
+                    clause_number=body.get("clause_number"),
+                )
+            updated = svc.db.review_extracted_provision(
+                provision_id,
+                new_status=new_status,
+                reviewer=reviewer,
+                note=note,
+                document_identity_verified=bool(body.get("document_identity_verified")),
+                provision_number_verified=bool(body.get("provision_number_verified")),
+                extraction_confirmed=bool(body.get("extraction_confirmed")),
+                corrected_text=body.get("corrected_text"),
+            )
+        except KeyError as ke:
+            raise HTTPException(status_code=404, detail=str(ke))
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+
+        logs = svc.db.list_provision_review_logs(provision_id)
+        return {"ok": True, "provision": updated, "review_logs": logs}
+
+    @protected_router.patch("/monitoring/provisions/{provision_id}/amendment")
+    def update_provision_amendment_endpoint(
+        provision_id: str,
+        body: dict[str, Any],
+        user: dict[str, Any] = Depends(get_current_user),
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Updates amendment, in-force, supersession, and effective-date intelligence with full audit trail."""
+        reviewer = str(user.get("email") or user.get("full_name") or user.get("id") or "reviewer")
+        note = str(body.get("note") or "").strip()
+        if not note:
+            raise HTTPException(status_code=400, detail="A written rationale/note is required.")
+        try:
+            updated = svc.db.update_provision_amendment_metadata(
+                provision_id,
+                reviewer=reviewer,
+                note=note,
+                amendment_status=body.get("amendment_status"),
+                in_force_status=body.get("in_force_status"),
+                superseded_by_provision_id=body.get("superseded_by_provision_id"),
+                effective_date=body.get("effective_date"),
+                applicable_from_date=body.get("applicable_from_date"),
+                applicable_until_date=body.get("applicable_until_date"),
+                section_number=body.get("section_number"),
+                subsection_number=body.get("subsection_number"),
+                clause_number=body.get("clause_number"),
+            )
+        except KeyError as ke:
+            raise HTTPException(status_code=404, detail=str(ke))
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        return {"ok": True, "provision": updated}
+
+    @protected_router.post("/monitoring/provisions/{provision_id}/evidence")
+    def record_compliance_evidence_endpoint(
+        provision_id: str,
+        body: dict[str, Any],
+        user: dict[str, Any] = Depends(get_current_user),
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Records human-assessed evidence status for a finding tied to a verified provision."""
+        reviewer = str(user.get("email") or user.get("full_name") or user.get("id") or "reviewer")
+        finding_id = str(body.get("finding_id") or "").strip()
+        if not finding_id:
+            raise HTTPException(status_code=400, detail="finding_id is required.")
+        try:
+            rec = svc.db.upsert_compliance_evidence(
+                workspace_id=workspace["id"],
+                provision_id=provision_id,
+                finding_id=finding_id,
+                evidence_status=str(body.get("evidence_status") or ""),
+                evidence_note=str(body.get("evidence_note") or ""),
+                reviewer=reviewer,
+                sop_id=body.get("sop_id"),
+                sop_section=body.get("sop_section"),
+                evidence_reference=body.get("evidence_reference"),
+            )
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        return {"ok": True, "evidence_record": rec}
+
+    @protected_router.get("/monitoring/corrective-actions")
+    def list_verified_corrective_actions_endpoint(
+        provision_id: str | None = None,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Lists persistent corrective actions created from human-verified legal provisions."""
+        actions = svc.db.list_verified_corrective_actions(workspace["id"], provision_id=provision_id)
+        return {"total": len(actions), "actions": actions}
+
+    @protected_router.patch("/monitoring/corrective-actions/{action_id}")
+    def update_verified_corrective_action_endpoint(
+        action_id: str,
+        body: dict[str, Any],
+        user: dict[str, Any] = Depends(get_current_user),
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Updates corrective action status, evidence status, deadline, and appends reviewer closure history."""
+        reviewer = str(user.get("email") or user.get("full_name") or user.get("id") or "reviewer")
+        try:
+            updated = svc.db.update_verified_corrective_action(
+                workspace_id=workspace["id"],
+                action_id=action_id,
+                status=str(body.get("status") or ""),
+                reviewer=reviewer,
+                note=str(body.get("note") or ""),
+                evidence_status=body.get("evidence_status"),
+                internal_deadline=body.get("internal_deadline"),
+            )
+        except KeyError as ke:
+            raise HTTPException(status_code=404, detail=str(ke))
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        return {"ok": True, "action": updated}
+
+    @protected_router.get("/monitoring/company-applicability")
+    def get_company_applicability_endpoint(
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Returns workspace company profiles with rich Phase 14 applicability fields."""
+        return {"companies": svc.db.list_companies(workspace["id"])}
+
+    @protected_router.put("/monitoring/company-applicability/{company_id}")
+    def update_company_applicability_endpoint(
+        company_id: str,
+        body: dict[str, Any],
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Updates real company applicability facts (headcount, factory, licenses, TIN/BIN)."""
+        updated = svc.db.update_company_applicability_profile(company_id, workspace["id"], body)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Company profile not found in your workspace.")
+        return {"ok": True, "company": updated}
+
+    @protected_router.get("/monitoring/verified-intelligence")
+    def get_verified_intelligence_endpoint(
+        as_of_date: str | None = None,
+        workspace: dict[str, Any] = Depends(get_current_workspace),
+    ):
+        """Returns Phase 14 Impact Center intelligence strictly from human-VERIFIED real provisions (zero demo data!)."""
+        from .impact_center import build_verified_provision_intelligence
+
+        verified_provs = svc.db.list_extracted_provisions(review_status="VERIFIED", limit=100)
+        companies = svc.db.list_companies(workspace["id"])
+        company = companies[0] if companies else None
+        docs = svc.db.list_documents(workspace["id"])
+        items = [
+            build_verified_provision_intelligence(
+                db=svc.db,
+                provision=p,
+                workspace_id=workspace["id"],
+                company=company,
+                documents=docs,
+                as_of_date=as_of_date,
+                persist_actions=True,
+            )
+            for p in verified_provs
+        ]
+        return {
+            "total": len(items),
+            "counts": svc.db.get_provision_summary_counts(),
+            "company_context": {
+                "company_name": company.get("company_name") if company else None,
+                "industry": company.get("industry") if company else None,
+                "country": company.get("country") if company else "Bangladesh",
+                "uploaded_sops_count": len(docs),
+            },
+            "items": items,
+        }
 
     # -----------------------------------------------------------------------
     # Bangladesh Legal Library (Protected Endpoints)

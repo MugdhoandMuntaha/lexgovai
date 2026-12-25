@@ -4,16 +4,15 @@ import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Shield,
   User,
   LogOut,
   Menu,
   X,
   Bell,
-  BellRing,
   Settings,
   Lock,
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { PlanBadge } from './PlanBadge';
 import { AppsMenu } from './AppsMenu';
@@ -43,82 +42,90 @@ export const Navbar = () => {
   });
 
   return (
-    <header className="sticky top-0 z-50 bg-white/90 border-b border-slate-200/80 backdrop-blur-md shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Logo / Brand */}
-        <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-2xs">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-extrabold text-slate-900 tracking-tight">
-                LexGOV <span className="text-emerald-600">AI</span>
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono border border-slate-200 font-semibold">
-                ENTERPRISE
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 -mt-0.5 font-medium">Regulatory Intelligence System</p>
-          </div>
+    <header className="sticky top-0 z-50 px-4 sm:px-6 lg:px-8 pt-4 pb-2 pointer-events-none">
+      <div className="pointer-events-auto max-w-7xl mx-auto h-14 sm:h-[62px] rounded-full bg-white/95 backdrop-blur-md shadow-[0_8px_32px_rgba(13,110,110,0.06)] border border-white px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Clean Minimal Brand Mark */}
+        <Link
+          href="/"
+          className="inline-flex items-center shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] focus-visible:ring-offset-2"
+        >
+          <BrandLogo size="md" />
         </Link>
 
-        {/* Desktop Primary Navigation (5 Most Useful Links + 3-Dot Apps Popup) */}
-        <nav className="hidden md:flex items-center gap-1.5 ml-4">
+        {/* Centered Editorial Primary Navigation */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-2 lg:gap-5"
+        >
           {primaryNavItems.map((link) => {
-            const Icon = link.icon;
-            const isActive = pathname === link.href;
+            const isActive =
+              link.href === '/'
+                ? pathname === '/'
+                : pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                className={`relative px-2 py-2 rounded-full text-[13px] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
                   isActive
-                    ? 'bg-slate-100 text-slate-900 border border-slate-200 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    ? 'font-semibold text-[#0d6e6e]'
+                    : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 text-slate-500" />
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[#0d6e6e] shrink-0"
+                  />
+                )}
                 <span>{link.label}</span>
               </Link>
             );
           })}
-
-          {/* 3-Dot All Features Menu */}
-          <AppsMenu unreadCount={unreadCount} />
         </nav>
 
-        {/* User / Auth status */}
-        <div className="hidden sm:flex items-center gap-2">
+        {/* Right Utility Cluster (quiet icons + crisp white elevated pill button) */}
+        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+          <AppsMenu unreadCount={unreadCount} />
+
           {!isLoading && user ? (
-            <Link
-              href="/notifications"
-              title="Notifications"
-              aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
-              className={`relative p-2 rounded-xl border transition-all ${
-                pathname === '/notifications'
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'border-slate-200 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-xs">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </Link>
+            <>
+              <Link
+                href="/notifications"
+                title="Notifications"
+                aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
+                  pathname === '/notifications'
+                    ? 'bg-[#e8f5f4] text-[#0d6e6e]'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rose-500 px-0.5 text-[9px] font-bold text-white ring-2 ring-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+
+              <Link
+                href="/upload"
+                className="ml-1 hidden lg:inline-flex h-10 items-center justify-center rounded-full bg-white border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:bg-[#f6fbfa] hover:border-[#b7d6d4] px-5 text-[13px] font-semibold text-slate-900 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e]"
+              >
+                Run Audit
+              </Link>
+            </>
           ) : !isLoading ? (
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-all"
+                className="px-3.5 py-2 rounded-full text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors"
               >
                 Sign In
               </Link>
               <Link
                 href="/signup"
-                className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-all shadow-xs"
+                className="inline-flex h-10 items-center rounded-full bg-white border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:bg-[#f6fbfa] px-5 text-[13px] font-semibold text-slate-900 transition-all"
               >
                 Get Started
               </Link>
@@ -131,15 +138,15 @@ export const Navbar = () => {
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-label="Toggle navigation"
-          className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+          className="md:hidden flex h-9 w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors"
         >
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
       </div>
 
-      {/* Mobile drawer (single source of truth via navItems) */}
+      {/* Mobile floating drawer (single source of truth via navItems) */}
       {open && (
-        <nav className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 max-h-[calc(100vh-4.5rem)] overflow-y-auto">
+        <nav className="pointer-events-auto md:hidden mt-2 max-w-7xl mx-auto rounded-2xl border border-[#d7e8e6] bg-white/98 backdrop-blur-md shadow-[0_16px_40px_rgba(15,23,42,0.12)] px-4 py-3 space-y-1 max-h-[calc(100vh-5.5rem)] overflow-y-auto">
           {mobileNavItems.map((link) => {
             const Icon = link.icon;
             const isActive = pathname === link.href;
@@ -154,9 +161,9 @@ export const Navbar = () => {
                     setOpen(false);
                     openUpgradeModal(link.label, 'starter');
                   }}
-                  className="w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between text-slate-500 hover:bg-slate-50 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between text-slate-500 hover:bg-slate-50 transition-colors"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 text-slate-400" />
                     <span>{link.label}</span>
                   </div>
@@ -170,12 +177,14 @@ export const Navbar = () => {
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${
-                  isActive ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-50'
+                className={`px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition-colors ${
+                  isActive
+                    ? 'bg-[#e8f5f4] text-[#0d6e6e] font-semibold'
+                    : 'text-slate-600 hover:bg-slate-50 font-medium'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-slate-500" />
+                <div className="flex items-center gap-2.5">
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#0d6e6e]' : 'text-slate-400'}`} />
                   <span>{link.label}</span>
                 </div>
                 {link.href === '/notifications' && unreadCount > 0 && (
@@ -187,17 +196,17 @@ export const Navbar = () => {
             );
           })}
 
-          <div className="pt-3 border-t border-slate-100">
+          <div className="pt-3 mt-2 border-t border-slate-100">
             {user ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-3 py-1 text-xs">
-                  <span className="text-slate-500">{user.email}</span>
+                  <span className="text-slate-500 truncate pr-2">{user.email}</span>
                   <PlanBadge planId={subscription?.plan_id} size="sm" />
                 </div>
                 <Link
                   href="/notifications"
                   onClick={() => setOpen(false)}
-                  className="w-full px-4 py-2 rounded-xl bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-between"
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-slate-500" />
@@ -213,7 +222,7 @@ export const Navbar = () => {
                   <Link
                     href="/admin"
                     onClick={() => setOpen(false)}
-                    className="w-full px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-2"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#e8f5f4] text-[#0d6e6e] border border-[#c7dfdd] text-xs font-semibold flex items-center gap-2"
                   >
                     <Settings className="w-4 h-4" />
                     <span>Admin Console</span>
@@ -222,10 +231,10 @@ export const Navbar = () => {
                 <Link
                   href="/account"
                   onClick={() => setOpen(false)}
-                  className="w-full px-4 py-2 rounded-xl bg-slate-100 text-slate-900 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-100 text-slate-900 text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <User className="w-4 h-4" />
-                  <span>Account & Usage</span>
+                  <span>Account &amp; Usage</span>
                 </Link>
                 <button
                   type="button"
@@ -233,7 +242,7 @@ export const Navbar = () => {
                     setOpen(false);
                     logout();
                   }}
-                  className="w-full px-4 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Sign Out</span>
@@ -244,14 +253,14 @@ export const Navbar = () => {
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold text-center"
+                  className="px-4 py-2.5 rounded-full border border-slate-200 text-slate-700 text-xs font-semibold text-center"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold text-center"
+                  className="px-4 py-2.5 rounded-full bg-[#0d6e6e] text-white text-xs font-semibold text-center"
                 >
                   Get Started
                 </Link>

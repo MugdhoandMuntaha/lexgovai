@@ -254,7 +254,7 @@ def generate_starter_sop_pdf(
         ],
         [
             Paragraph("BENCHMARK LAW", meta_label),
-            Paragraph("NBR VAT Act 2012 / SRO 4.2", meta_val),
+            Paragraph("Bangladesh Statutory Framework (Verify Official SROs)", meta_val),
             Paragraph("SECURITY LEVEL", meta_label),
             Paragraph("Confidential &bull; Internal", meta_val),
         ],

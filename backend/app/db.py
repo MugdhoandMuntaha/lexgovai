@@ -600,6 +600,255 @@ CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_hash ON password_reset_toke
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
 """
 
+SCHEMA_V9 = """
+CREATE TABLE IF NOT EXISTS legal_sources (
+    source_id TEXT PRIMARY KEY,
+    exact_legal_instrument_name TEXT NOT NULL,
+    issuing_authority TEXT NOT NULL,
+    official_source_url TEXT,
+    document_number TEXT,
+    section_rule_clause TEXT,
+    publication_date TEXT,
+    effective_date TEXT,
+    amendment_status TEXT NOT NULL DEFAULT 'unknown',
+    repeal_supersession_status TEXT NOT NULL DEFAULT 'unknown',
+    verification_date TEXT NOT NULL,
+    verification_method TEXT NOT NULL,
+    verification_status TEXT NOT NULL DEFAULT 'LEGAL_VERIFICATION_REQUIRED',
+    supporting_text_extract TEXT NOT NULL DEFAULT '',
+    source_document_reference TEXT NOT NULL DEFAULT '',
+    source_classification TEXT NOT NULL DEFAULT 'UNVERIFIED_EXTERNAL',
+    is_sample INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_legal_sources_doc_no ON legal_sources(document_number);
+CREATE INDEX IF NOT EXISTS idx_legal_sources_status ON legal_sources(verification_status);
+
+CREATE TABLE IF NOT EXISTS legal_audit_logs (
+    id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    workspace_id TEXT,
+    actor_id TEXT,
+    verification_status TEXT,
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_legal_audit_entity ON legal_audit_logs(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_legal_audit_event ON legal_audit_logs(event_type);
+"""
+
+SCHEMA_V11 = """
+CREATE TABLE IF NOT EXISTS gov_connectors (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    authority TEXT NOT NULL,
+    base_url TEXT NOT NULL,
+    access_method TEXT NOT NULL,
+    polling_frequency_seconds INTEGER NOT NULL DEFAULT 86400,
+    rate_limit_seconds REAL NOT NULL DEFAULT 1.5,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    connection_status TEXT NOT NULL DEFAULT 'PENDING',
+    tls_status TEXT NOT NULL DEFAULT 'UNKNOWN',
+    last_attempted_at TEXT,
+    last_successful_at TEXT,
+    last_http_status INTEGER,
+    last_error TEXT,
+    documents_discovered INTEGER NOT NULL DEFAULT 0,
+    documents_downloaded INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS acquired_documents (
+    id TEXT PRIMARY KEY,
+    connector_id TEXT NOT NULL REFERENCES gov_connectors(id),
+    source_url TEXT NOT NULL,
+    final_url TEXT NOT NULL,
+    local_file_path TEXT NOT NULL,
+    downloaded_at TEXT NOT NULL,
+    http_status INTEGER NOT NULL,
+    content_type TEXT NOT NULL,
+    file_size INTEGER NOT NULL,
+    sha256_hash TEXT NOT NULL,
+    document_title TEXT NOT NULL,
+    document_number TEXT,
+    issuing_authority TEXT NOT NULL,
+    publication_date TEXT,
+    effective_date TEXT,
+    language TEXT NOT NULL DEFAULT 'unknown',
+    file_format TEXT NOT NULL,
+    page_count INTEGER NOT NULL DEFAULT 0,
+    is_ocr_machine_extracted INTEGER NOT NULL DEFAULT 0,
+    extraction_method TEXT NOT NULL DEFAULT 'none',
+    fetch_status TEXT NOT NULL DEFAULT 'SUCCESS',
+    extraction_status TEXT NOT NULL DEFAULT 'PENDING',
+    identity_status TEXT NOT NULL DEFAULT 'UNVERIFIED',
+    provision_verification_status TEXT NOT NULL DEFAULT 'LEGAL_VERIFICATION_REQUIRED',
+    legal_status TEXT NOT NULL DEFAULT 'UNKNOWN',
+    applicability_status TEXT NOT NULL DEFAULT 'PENDING_ASSESSMENT',
+    sop_impact_status TEXT NOT NULL DEFAULT 'NOT_ANALYZED',
+    gap_confirmation_status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
+    detected_sections_count INTEGER NOT NULL DEFAULT 0,
+    extraction_error TEXT,
+    latest_version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(connector_id, sha256_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_acquired_docs_connector ON acquired_documents(connector_id);
+CREATE INDEX IF NOT EXISTS idx_acquired_docs_url ON acquired_documents(source_url);
+CREATE INDEX IF NOT EXISTS idx_acquired_docs_hash ON acquired_documents(sha256_hash);
+
+CREATE TABLE IF NOT EXISTS acquired_document_versions (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES acquired_documents(id) ON DELETE CASCADE,
+    version_number INTEGER NOT NULL,
+    source_url TEXT NOT NULL,
+    local_file_path TEXT NOT NULL,
+    previous_hash TEXT,
+    sha256_hash TEXT NOT NULL,
+    change_classification TEXT NOT NULL,
+    verification_status TEXT NOT NULL DEFAULT 'LEGAL_VERIFICATION_REQUIRED',
+    detected_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_acquired_doc_versions_doc ON acquired_document_versions(document_id);
+
+CREATE TABLE IF NOT EXISTS acquired_document_pages (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES acquired_documents(id) ON DELETE CASCADE,
+    page_number INTEGER NOT NULL,
+    extracted_text TEXT NOT NULL,
+    is_ocr INTEGER NOT NULL DEFAULT 0,
+    needs_ocr INTEGER NOT NULL DEFAULT 0,
+    section_markers_json TEXT NOT NULL DEFAULT '[]',
+    char_count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_acquired_doc_pages_doc ON acquired_document_pages(document_id);
+
+CREATE TABLE IF NOT EXISTS connector_fetch_logs (
+    id TEXT PRIMARY KEY,
+    connector_id TEXT NOT NULL REFERENCES gov_connectors(id),
+    target_url TEXT NOT NULL,
+    attempted_at TEXT NOT NULL,
+    http_status INTEGER,
+    bytes_received INTEGER NOT NULL DEFAULT 0,
+    links_discovered INTEGER NOT NULL DEFAULT 0,
+    docs_downloaded INTEGER NOT NULL DEFAULT 0,
+    docs_duplicates INTEGER NOT NULL DEFAULT 0,
+    fetch_status TEXT NOT NULL,
+    error_details TEXT,
+    duration_ms INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_connector_fetch_logs_conn ON connector_fetch_logs(connector_id);
+"""
+
+SCHEMA_V12 = """
+CREATE TABLE IF NOT EXISTS extracted_provisions (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES acquired_documents(id) ON DELETE CASCADE,
+    document_version INTEGER NOT NULL DEFAULT 1,
+    source_url TEXT NOT NULL,
+    document_title TEXT,
+    document_number TEXT,
+    issuing_authority TEXT,
+    publication_date TEXT,
+    effective_date TEXT,
+    chapter_label TEXT,
+    section_number TEXT,
+    subsection_number TEXT,
+    clause_number TEXT,
+    heading TEXT,
+    verbatim_text TEXT NOT NULL,
+    corrected_text TEXT,
+    language TEXT NOT NULL DEFAULT 'unknown',
+    page_number INTEGER NOT NULL DEFAULT 1,
+    extraction_method TEXT NOT NULL,
+    extraction_confidence REAL NOT NULL DEFAULT 0.0,
+    is_ocr_machine_extracted INTEGER NOT NULL DEFAULT 0,
+    review_status TEXT NOT NULL DEFAULT 'EXTRACTED',
+    verified_by TEXT,
+    verified_at TEXT,
+    review_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_extracted_prov_doc ON extracted_provisions(document_id);
+CREATE INDEX IF NOT EXISTS idx_extracted_prov_status ON extracted_provisions(review_status);
+
+CREATE TABLE IF NOT EXISTS provision_review_logs (
+    id TEXT PRIMARY KEY,
+    provision_id TEXT NOT NULL REFERENCES extracted_provisions(id) ON DELETE CASCADE,
+    previous_status TEXT,
+    new_status TEXT NOT NULL,
+    reviewer TEXT NOT NULL,
+    note TEXT NOT NULL,
+    document_identity_verified INTEGER NOT NULL DEFAULT 0,
+    provision_number_verified INTEGER NOT NULL DEFAULT 0,
+    extraction_confirmed INTEGER NOT NULL DEFAULT 0,
+    corrected_text TEXT,
+    reviewed_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_prov_review_logs_prov ON provision_review_logs(provision_id);
+"""
+
+SCHEMA_V13 = """
+CREATE TABLE IF NOT EXISTS compliance_evidence_records (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    provision_id TEXT NOT NULL REFERENCES extracted_provisions(id) ON DELETE CASCADE,
+    finding_id TEXT NOT NULL,
+    sop_id TEXT,
+    sop_section TEXT,
+    evidence_status TEXT NOT NULL DEFAULT 'EVIDENCE REQUIRED',
+    evidence_note TEXT NOT NULL,
+    evidence_reference TEXT,
+    reviewer TEXT NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    UNIQUE(workspace_id, provision_id, finding_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_comp_evidence_ws ON compliance_evidence_records(workspace_id, provision_id);
+
+CREATE TABLE IF NOT EXISTS verified_corrective_actions (
+    id TEXT PRIMARY KEY,
+    action_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    finding_id TEXT NOT NULL,
+    provision_id TEXT NOT NULL REFERENCES extracted_provisions(id) ON DELETE CASCADE,
+    document_id TEXT NOT NULL REFERENCES acquired_documents(id) ON DELETE CASCADE,
+    legal_source_label TEXT NOT NULL,
+    affected_sop_and_section TEXT NOT NULL,
+    risk_rationale TEXT NOT NULL,
+    responsible_role TEXT NOT NULL,
+    required_action TEXT NOT NULL,
+    internal_deadline TEXT,
+    statutory_deadline TEXT,
+    required_evidence TEXT NOT NULL,
+    evidence_status TEXT NOT NULL DEFAULT 'EVIDENCE REQUIRED',
+    status TEXT NOT NULL DEFAULT 'OPEN',
+    reviewer TEXT,
+    closure_note TEXT,
+    closed_at TEXT,
+    history_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(workspace_id, action_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_verified_ca_ws ON verified_corrective_actions(workspace_id, provision_id);
+"""
+
 LEGACY_WORKSPACE_ID = "workspace_legacy"
 LEGACY_USER_ID = "user_legacy"
 
@@ -751,8 +1000,8 @@ class Database:
                     "VALUES (?, ?, ?, 'Logistics / Trade', 'Bangladesh', ?, ?, ?)",
                     (
                         f"news_{reg_id}",
-                        "NBR Issues SRO 4.2: 15-Day VAT Filing Window Mandatory for Bangladeshi Businesses",
-                        "The National Board of Revenue has shortened the monthly VAT return deadline from 30 days to 15 days. Companies must appoint a designated VAT Filing Officer.",
+                        "[DEMO / HYPOTHETICAL] Sample NBR SRO 4.2 Scenario (Not an Official Legal Notice)",
+                        "ILLUSTRATIVE DEMO DATA ONLY — Not an official NBR order. This sample scenario illustrates how LexGOV AI compares a hypothetical 30-day to 15-day filing window change against company SOPs. Always verify against official Bangladesh Gazette / nbr.gov.bd publications.",
                         now,
                         reg_id,
                         now,
@@ -849,6 +1098,162 @@ class Database:
             self._conn.execute("INSERT INTO schema_version VALUES (8, ?)", (utcnow(),))
             self._conn.commit()
             current_ver = 8
+
+        if current_ver < 9:
+            self._conn.executescript(SCHEMA_V9)
+            self._conn.execute("INSERT INTO schema_version VALUES (9, ?)", (utcnow(),))
+            self._conn.commit()
+            current_ver = 9
+
+        if current_ver < 10:
+            cols = {c[1] for c in self._conn.execute("PRAGMA table_info(regulation_sources)").fetchall()}
+            additions = [
+                ("official_authority", "TEXT"),
+                ("official_domain", "TEXT"),
+                ("source_type", "TEXT DEFAULT 'official_portal'"),
+                ("last_attempted_fetch", "TEXT"),
+                ("last_successful_fetch", "TEXT"),
+                ("last_successful_extraction", "TEXT"),
+                ("last_confirmed_change", "TEXT"),
+                ("http_response_status", "INTEGER"),
+                ("retrieved_document_title", "TEXT"),
+                ("document_number", "TEXT"),
+                ("publication_date", "TEXT"),
+                ("effective_date", "TEXT"),
+                ("document_version", "TEXT"),
+                ("last_raw_hash", "TEXT"),
+                ("source_fetch_status", "TEXT NOT NULL DEFAULT 'PENDING'"),
+                ("extraction_result", "TEXT NOT NULL DEFAULT 'PENDING'"),
+                ("document_authenticity_status", "TEXT NOT NULL DEFAULT 'UNVERIFIED'"),
+                ("legal_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                ("change_status", "TEXT NOT NULL DEFAULT 'NO_CHANGE'"),
+            ]
+            for col_name, col_type in additions:
+                if col_name not in cols:
+                    self._conn.execute(f"ALTER TABLE regulation_sources ADD COLUMN {col_name} {col_type}")
+
+            # Correct previously mis-mapped official source URLs in existing databases.
+            corrections = [
+                (
+                    "mon-bdlaws-labour",
+                    "Bangladesh Labour Act, 2006 (বাংলাদেশ শ্রম আইন, ২০০৬)",
+                    "https://bdlaws.minlaw.gov.bd/act-952.html",
+                    "Ministry of Law, Justice and Parliamentary Affairs (Bangladesh Laws)",
+                    "bdlaws.minlaw.gov.bd",
+                    "statutory_act",
+                    "Act No. 42 of 2006",
+                ),
+                (
+                    "mon-bdlaws-tax",
+                    "NBR Income Tax Acts Portal",
+                    "https://nbr.gov.bd/regulations/acts/income-tax-acts/eng/eng",
+                    "National Board of Revenue (NBR), Bangladesh",
+                    "nbr.gov.bd",
+                    "portal_index",
+                    "Income Tax Acts Portal",
+                ),
+                (
+                    "mon-nbr-vat",
+                    "NBR VAT SROs Portal",
+                    "https://nbr.gov.bd/regulations/sros/vat-sros/contents/eng",
+                    "National Board of Revenue (NBR), Bangladesh",
+                    "nbr.gov.bd",
+                    "portal_index",
+                    "VAT SRO Portal Index",
+                ),
+            ]
+            for src_id, name, url, auth, domain, src_type, doc_no in corrections:
+                self._conn.execute(
+                    "UPDATE regulation_sources SET name = ?, url = ?, official_authority = ?, official_domain = ?, "
+                    "source_type = ?, document_number = ?, last_checked = NULL, last_hash = NULL, last_raw_hash = NULL, "
+                    "last_error = NULL, source_fetch_status = 'PENDING', extraction_result = 'PENDING', "
+                    "document_authenticity_status = 'UNVERIFIED', legal_status = 'LEGAL_REVIEW_REQUIRED', "
+                    "change_status = 'NO_CHANGE', retrieved_document_title = NULL, http_response_status = NULL "
+                    "WHERE id = ?",
+                    (name, url, auth, domain, src_type, doc_no, src_id),
+                )
+
+            self._conn.execute("INSERT INTO schema_version VALUES (10, ?)", (utcnow(),))
+            self._conn.commit()
+            current_ver = 10
+
+        if current_ver < 11:
+            self._conn.executescript(SCHEMA_V11)
+            now = utcnow()
+            seed_connectors = [
+                ("bdlaws", "Laws of Bangladesh", "Ministry of Law, Justice and Parliamentary Affairs", "https://bdlaws.minlaw.gov.bd/", "html_utf16_parsing", 86400, 1.5),
+                ("gazettes_dpp", "Bangladesh Government Press / Gazette", "Department of Printing & Publications (BG Press)", "https://gazettes.dpp.gov.bd/", "html_link_discovery", 86400, 2.0),
+                ("nbr", "National Board of Revenue (NBR)", "National Board of Revenue, Bangladesh", "https://nbr.gov.bd/", "html_and_pdf_download", 86400, 1.5),
+                ("dife", "Department of Inspection for Factories and Establishments", "DIFE, Ministry of Labour & Employment", "https://dife.gov.bd/", "html_and_pdf_download", 86400, 2.0),
+                ("doe", "Department of Environment", "Department of Environment, Bangladesh", "https://doe.gov.bd/", "html_and_pdf_download", 86400, 2.0),
+                ("fireservice", "Fire Service and Civil Defence", "Bangladesh Fire Service & Civil Defence", "https://fireservice.gov.bd/", "html_and_pdf_download", 86400, 2.0),
+                ("bdcode", "Bangladesh Code", "Ministry of Law, Justice and Parliamentary Affairs", "https://bdcode.gov.bd/", "html_parsing", 604800, 2.0),
+            ]
+            for cid, name, auth, url, method, freq, rate in seed_connectors:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO gov_connectors "
+                    "(id, name, authority, base_url, access_method, polling_frequency_seconds, rate_limit_seconds, enabled, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                    (cid, name, auth, url, method, freq, rate, now, now),
+                )
+            self._conn.execute("INSERT INTO schema_version VALUES (11, ?)", (now,))
+            self._conn.commit()
+            current_ver = 11
+
+        if current_ver < 12:
+            self._conn.executescript(SCHEMA_V12)
+            acq_cols = {c[1] for c in self._conn.execute("PRAGMA table_info(acquired_documents)").fetchall()}
+            if "document_kind" not in acq_cols:
+                self._conn.execute(
+                    "ALTER TABLE acquired_documents ADD COLUMN document_kind TEXT NOT NULL DEFAULT 'individual_document'"
+                )
+            # Mark known portal index home/listing pages honestly so they are never treated as individual statutes.
+            self._conn.execute(
+                "UPDATE acquired_documents SET document_kind = 'portal_index' "
+                "WHERE final_url IN ('https://gazettes.dpp.gov.bd', 'https://gazettes.dpp.gov.bd/', "
+                "'https://gazettes.dpp.gov.bd/extraordinary-gazettes-yearly', "
+                "'https://nbr.gov.bd/regulations/sros/vat-sros/contents/eng', "
+                "'https://nbr.gov.bd/regulations/acts/income-tax-acts/eng/eng')"
+            )
+            self._conn.execute("INSERT INTO schema_version VALUES (12, ?)", (utcnow(),))
+            self._conn.commit()
+            current_ver = 12
+
+        if current_ver < 13:
+            self._conn.executescript(SCHEMA_V13)
+
+            # Additive amendment intelligence columns on extracted_provisions
+            prov_cols = {c[1] for c in self._conn.execute("PRAGMA table_info(extracted_provisions)").fetchall()}
+            for col_name, col_def in (
+                ("amendment_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                ("in_force_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                ("superseded_by_provision_id", "TEXT"),
+                ("applicable_from_date", "TEXT"),
+                ("applicable_until_date", "TEXT"),
+            ):
+                if col_name not in prov_cols:
+                    self._conn.execute(f"ALTER TABLE extracted_provisions ADD COLUMN {col_name} {col_def}")
+
+            # Additive rich applicability profile columns on company_profiles (nullable -> safe for existing rows)
+            comp_cols = {c[1] for c in self._conn.execute("PRAGMA table_info(company_profiles)").fetchall()}
+            for col_name, col_def in (
+                ("manufacturing_activities", "TEXT"),
+                ("factory_location", "TEXT"),
+                ("factory_category", "TEXT"),
+                ("employee_count", "INTEGER"),
+                ("female_employee_count", "INTEGER"),
+                ("products_and_processes", "TEXT"),
+                ("tin_number", "TEXT"),
+                ("bin_number", "TEXT"),
+                ("env_license_status", "TEXT"),
+                ("operational_licenses", "TEXT"),
+            ):
+                if col_name not in comp_cols:
+                    self._conn.execute(f"ALTER TABLE company_profiles ADD COLUMN {col_name} {col_def}")
+
+            self._conn.execute("INSERT INTO schema_version VALUES (13, ?)", (utcnow(),))
+            self._conn.commit()
+            current_ver = 13
 
         self._seed_regulations()
 
@@ -1001,6 +1406,62 @@ class Database:
                         now,
                     ),
                 )
+
+            # Seed default monitored regulatory portal sources with verified official HTTPS URLs (idempotent)
+            default_sources = [
+                (
+                    "mon-nbr-vat",
+                    "nbr-vat-sro-4.2",
+                    "NBR VAT SROs Portal",
+                    "url_poll",
+                    "https://nbr.gov.bd/regulations/sros/vat-sros/contents/eng",
+                    "National Board of Revenue (NBR), Bangladesh",
+                    "nbr.gov.bd",
+                    "portal_index",
+                    "VAT SRO Portal Index",
+                    "LEGAL_REVIEW_REQUIRED",
+                ),
+                (
+                    "mon-bdlaws-labour",
+                    "bangladesh-labor-act-2023",
+                    "Bangladesh Labour Act, 2006 (বাংলাদেশ শ্রম আইন, ২০০৬)",
+                    "url_poll",
+                    "https://bdlaws.minlaw.gov.bd/act-952.html",
+                    "Ministry of Law, Justice and Parliamentary Affairs (Bangladesh Laws)",
+                    "bdlaws.minlaw.gov.bd",
+                    "statutory_act",
+                    "Act No. 42 of 2006",
+                    "UNKNOWN",
+                ),
+                (
+                    "mon-bdlaws-tax",
+                    "income-tax-act-2023",
+                    "NBR Income Tax Acts Portal",
+                    "url_poll",
+                    "https://nbr.gov.bd/regulations/acts/income-tax-acts/eng/eng",
+                    "National Board of Revenue (NBR), Bangladesh",
+                    "nbr.gov.bd",
+                    "portal_index",
+                    "Income Tax Acts Portal",
+                    "UNKNOWN",
+                ),
+            ]
+            for src_id, reg_id, name, kind, url, auth, domain, src_type, doc_no, init_legal_status in default_sources:
+                existing_src = self._conn.execute(
+                    "SELECT id FROM regulation_sources WHERE id = ?", (src_id,)
+                ).fetchone()
+                reg_exists = self._conn.execute(
+                    "SELECT id FROM regulations WHERE id = ?", (reg_id,)
+                ).fetchone()
+                if not existing_src and reg_exists:
+                    self._conn.execute(
+                        "INSERT INTO regulation_sources "
+                        "(id, regulation_id, name, kind, url, poll_interval, enabled, last_checked, last_hash, failure_count, last_error, "
+                        "official_authority, official_domain, source_type, document_number, source_fetch_status, extraction_result, "
+                        "document_authenticity_status, legal_status, change_status, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, 1, NULL, NULL, 0, NULL, ?, ?, ?, ?, 'PENDING', 'PENDING', 'UNVERIFIED', ?, 'NO_CHANGE', ?)",
+                        (src_id, reg_id, name, kind, url, 86400, auth, domain, src_type, doc_no, init_legal_status, now),
+                    )
 
             self._conn.commit()
 
@@ -1750,6 +2211,86 @@ class Database:
 
     def get_regulation_source(self, source_id: str) -> dict[str, Any] | None:
         return self._fetchone("SELECT * FROM regulation_sources WHERE id = ?", (source_id,))
+
+    def get_latest_regulatory_change(self, regulation_id: str) -> dict[str, Any] | None:
+        return self._fetchone(
+            "SELECT * FROM regulatory_changes WHERE regulation_id = ? ORDER BY detected_at DESC LIMIT 1",
+            (regulation_id,),
+        )
+
+    def update_regulation_source_poll(self, evaluation: dict[str, Any]) -> None:
+        """Persists a structured SourcePollEvaluation result and updates failure counters honestly."""
+        src_id = evaluation["source_id"]
+        attempted = evaluation.get("last_attempted_fetch") or utcnow()
+        fetch_status = evaluation.get("source_fetch_status", "FAILED")
+        extraction = evaluation.get("extraction_result", "FAILED")
+        change_status = evaluation.get("change_status", "NO_CHANGE")
+        error_details = evaluation.get("error_details")
+
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT last_successful_fetch, last_successful_extraction, last_confirmed_change, failure_count, last_hash, last_raw_hash "
+                "FROM regulation_sources WHERE id = ?",
+                (src_id,),
+            ).fetchone()
+            if not row:
+                return
+
+            last_ok = evaluation.get("last_successful_fetch") if fetch_status in ("SUCCESS", "PARTIAL") else row["last_successful_fetch"]
+            last_ext = attempted if extraction == "SUCCESS" else row["last_successful_extraction"]
+            last_chg = attempted if change_status in ("CONFIRMED_CHANGE", "POTENTIAL_CHANGE") else row["last_confirmed_change"]
+            failures = 0 if (fetch_status == "SUCCESS" and not error_details) else (int(row["failure_count"] or 0) + 1)
+            new_hash = evaluation.get("content_hash") or row["last_hash"]
+            new_raw = evaluation.get("raw_hash") or row["last_raw_hash"]
+
+            self._conn.execute(
+                """
+                UPDATE regulation_sources SET
+                    last_checked = ?,
+                    last_attempted_fetch = ?,
+                    last_successful_fetch = ?,
+                    last_successful_extraction = ?,
+                    last_confirmed_change = ?,
+                    http_response_status = ?,
+                    retrieved_document_title = ?,
+                    official_authority = COALESCE(?, official_authority),
+                    official_domain = COALESCE(?, official_domain),
+                    document_number = COALESCE(?, document_number),
+                    last_hash = ?,
+                    last_raw_hash = ?,
+                    failure_count = ?,
+                    last_error = ?,
+                    source_fetch_status = ?,
+                    extraction_result = ?,
+                    document_authenticity_status = ?,
+                    legal_status = ?,
+                    change_status = ?
+                WHERE id = ?
+                """,
+                (
+                    attempted,
+                    attempted,
+                    last_ok,
+                    last_ext,
+                    last_chg,
+                    evaluation.get("http_response_status"),
+                    evaluation.get("retrieved_document_title"),
+                    evaluation.get("official_authority"),
+                    evaluation.get("official_domain"),
+                    evaluation.get("document_number"),
+                    new_hash,
+                    new_raw,
+                    failures,
+                    error_details,
+                    fetch_status,
+                    extraction,
+                    evaluation.get("document_authenticity_status", "UNVERIFIED"),
+                    evaluation.get("legal_status", "UNKNOWN"),
+                    change_status,
+                    src_id,
+                ),
+            )
+            self._conn.commit()
 
     def update_regulation_source_check(
         self, source_id: str, content_hash: str | None = None, error: str | None = None
@@ -2705,7 +3246,7 @@ class Database:
             "running_count": counts_dict.get("running", 0),
             "completed_count": counts_dict.get("completed", 0),
             "failed_count": counts_dict.get("failed", 0),
-            "dead_letter_count": counts_dict.get("dead", 0),
+            "dead_letter_count": counts_dict.get("dead_letter", 0) + counts_dict.get("dead", 0),
             "running_leases": running_leases,
             "last_run_by_type": {row["type"]: row["last_run_at"] for row in last_runs},
         }
@@ -3744,3 +4285,1050 @@ class Database:
 
     def get_short_link(self, code: str) -> dict[str, Any] | None:
         return self._fetchone("SELECT * FROM short_links WHERE code = ?", (code,))
+
+    # -----------------------------------------------------------------------
+    # Legal Source Provenance Registry & Audit Logs (Schema V9)
+    # -----------------------------------------------------------------------
+
+    def upsert_legal_source(self, record: dict[str, Any]) -> dict[str, Any]:
+        now = utcnow()
+        source_id = str(record["source_id"])
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO legal_sources (
+                    source_id, exact_legal_instrument_name, issuing_authority, official_source_url,
+                    document_number, section_rule_clause, publication_date, effective_date,
+                    amendment_status, repeal_supersession_status, verification_date, verification_method,
+                    verification_status, supporting_text_extract, source_document_reference,
+                    source_classification, is_sample, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(source_id) DO UPDATE SET
+                    exact_legal_instrument_name = excluded.exact_legal_instrument_name,
+                    issuing_authority = excluded.issuing_authority,
+                    official_source_url = excluded.official_source_url,
+                    document_number = excluded.document_number,
+                    section_rule_clause = excluded.section_rule_clause,
+                    publication_date = excluded.publication_date,
+                    effective_date = excluded.effective_date,
+                    amendment_status = excluded.amendment_status,
+                    repeal_supersession_status = excluded.repeal_supersession_status,
+                    verification_date = excluded.verification_date,
+                    verification_method = excluded.verification_method,
+                    verification_status = excluded.verification_status,
+                    supporting_text_extract = excluded.supporting_text_extract,
+                    source_document_reference = excluded.source_document_reference,
+                    source_classification = excluded.source_classification,
+                    is_sample = excluded.is_sample,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    source_id,
+                    str(record.get("exact_legal_instrument_name") or ""),
+                    str(record.get("issuing_authority") or "Unknown Authority"),
+                    record.get("official_source_url"),
+                    record.get("document_number"),
+                    record.get("section_rule_clause"),
+                    record.get("publication_date"),
+                    record.get("effective_date"),
+                    str(record.get("amendment_status") or "unknown"),
+                    str(record.get("repeal_supersession_status") or "unknown"),
+                    str(record.get("verification_date") or now[:10]),
+                    str(record.get("verification_method") or "manual_registry"),
+                    str(record.get("verification_status") or "LEGAL_VERIFICATION_REQUIRED"),
+                    str(record.get("supporting_text_extract") or ""),
+                    str(record.get("source_document_reference") or ""),
+                    str(record.get("source_classification") or "UNVERIFIED_EXTERNAL"),
+                    1 if record.get("is_sample") else 0,
+                    now,
+                    now,
+                ),
+            )
+            self._conn.commit()
+        return self._fetchone("SELECT * FROM legal_sources WHERE source_id = ?", (source_id,))  # type: ignore[return-value]
+
+    def find_legal_source(self, instrument_name: str, document_number: str | None = None) -> dict[str, Any] | None:
+        if document_number:
+            row = self._fetchone(
+                "SELECT * FROM legal_sources WHERE LOWER(document_number) = LOWER(?) LIMIT 1",
+                (document_number.strip(),),
+            )
+            if row:
+                return row
+        if instrument_name:
+            return self._fetchone(
+                "SELECT * FROM legal_sources WHERE LOWER(exact_legal_instrument_name) = LOWER(?) LIMIT 1",
+                (instrument_name.strip(),),
+            )
+        return None
+
+    def list_legal_sources(self, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        if status:
+            return self._fetchall(
+                "SELECT * FROM legal_sources WHERE verification_status = ? ORDER BY updated_at DESC LIMIT ?",
+                (status, limit),
+            )
+        return self._fetchall("SELECT * FROM legal_sources ORDER BY updated_at DESC LIMIT ?", (limit,))
+
+    def log_legal_audit(
+        self,
+        *,
+        event_type: str,
+        entity_type: str,
+        entity_id: str,
+        details: dict[str, Any],
+        workspace_id: str | None = None,
+        actor_id: str | None = None,
+        verification_status: str | None = None,
+    ) -> dict[str, Any]:
+        log_id = new_id()
+        now = utcnow()
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO legal_audit_logs (id, event_type, entity_type, entity_id, workspace_id, actor_id, verification_status, details_json, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    log_id,
+                    event_type,
+                    entity_type,
+                    entity_id,
+                    workspace_id,
+                    actor_id,
+                    verification_status,
+                    json.dumps(details, default=str),
+                    now,
+                ),
+            )
+            self._conn.commit()
+        return self._fetchone("SELECT * FROM legal_audit_logs WHERE id = ?", (log_id,))  # type: ignore[return-value]
+
+    def list_legal_audit_logs(
+        self, *, entity_type: str | None = None, entity_id: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if entity_type and entity_id:
+            rows = self._fetchall(
+                "SELECT * FROM legal_audit_logs WHERE entity_type = ? AND entity_id = ? ORDER BY created_at DESC LIMIT ?",
+                (entity_type, entity_id, limit),
+            )
+        elif entity_type:
+            rows = self._fetchall(
+                "SELECT * FROM legal_audit_logs WHERE entity_type = ? ORDER BY created_at DESC LIMIT ?",
+                (entity_type, limit),
+            )
+        else:
+            rows = self._fetchall("SELECT * FROM legal_audit_logs ORDER BY created_at DESC LIMIT ?", (limit,))
+        for r in rows:
+            try:
+                r["details"] = json.loads(r.get("details_json") or "{}")
+            except Exception:
+                r["details"] = {}
+        return rows
+
+    # -----------------------------------------------------------------------
+    # Real Government Data Acquisition Registry & Preserved Documents (V11)
+    # -----------------------------------------------------------------------
+
+    def list_gov_connectors(self) -> list[dict[str, Any]]:
+        return self._fetchall("SELECT * FROM gov_connectors ORDER BY id ASC")
+
+    def get_gov_connector(self, connector_id: str) -> dict[str, Any] | None:
+        return self._fetchone("SELECT * FROM gov_connectors WHERE id = ?", (connector_id,))
+
+    def update_gov_connector_status(
+        self,
+        connector_id: str,
+        *,
+        connection_status: str,
+        tls_status: str,
+        http_status: int | None = None,
+        error: str | None = None,
+        discovered_delta: int = 0,
+        downloaded_delta: int = 0,
+    ) -> None:
+        now = utcnow()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT last_successful_at, documents_discovered, documents_downloaded FROM gov_connectors WHERE id = ?",
+                (connector_id,),
+            ).fetchone()
+            if not row:
+                return
+            last_ok = now if connection_status == "CONNECTED" else row["last_successful_at"]
+            self._conn.execute(
+                "UPDATE gov_connectors SET connection_status=?, tls_status=?, last_attempted_at=?, last_successful_at=?, "
+                "last_http_status=?, last_error=?, documents_discovered=?, documents_downloaded=?, updated_at=? WHERE id=?",
+                (
+                    connection_status,
+                    tls_status,
+                    now,
+                    last_ok,
+                    http_status,
+                    error,
+                    int(row["documents_discovered"] or 0) + discovered_delta,
+                    int(row["documents_downloaded"] or 0) + downloaded_delta,
+                    now,
+                    connector_id,
+                ),
+            )
+            self._conn.commit()
+
+    def record_connector_fetch_log(
+        self,
+        *,
+        connector_id: str,
+        target_url: str,
+        http_status: int | None,
+        bytes_received: int,
+        links_discovered: int,
+        docs_downloaded: int,
+        docs_duplicates: int,
+        fetch_status: str,
+        error_details: str | None,
+        duration_ms: int,
+    ) -> dict[str, Any]:
+        lid = new_id()
+        now = utcnow()
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO connector_fetch_logs "
+                "(id, connector_id, target_url, attempted_at, http_status, bytes_received, links_discovered, "
+                "docs_downloaded, docs_duplicates, fetch_status, error_details, duration_ms) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    lid,
+                    connector_id,
+                    target_url,
+                    now,
+                    http_status,
+                    bytes_received,
+                    links_discovered,
+                    docs_downloaded,
+                    docs_duplicates,
+                    fetch_status,
+                    error_details,
+                    duration_ms,
+                ),
+            )
+            self._conn.commit()
+        return self._fetchone("SELECT * FROM connector_fetch_logs WHERE id = ?", (lid,))  # type: ignore[return-value]
+
+    def list_connector_fetch_logs(self, connector_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        if connector_id:
+            return self._fetchall(
+                "SELECT * FROM connector_fetch_logs WHERE connector_id = ? ORDER BY attempted_at DESC LIMIT ?",
+                (connector_id, limit),
+            )
+        return self._fetchall("SELECT * FROM connector_fetch_logs ORDER BY attempted_at DESC LIMIT ?", (limit,))
+
+    def get_acquired_doc_by_hash(self, connector_id: str, sha256_hash: str) -> dict[str, Any] | None:
+        return self._fetchone(
+            "SELECT * FROM acquired_documents WHERE connector_id = ? AND sha256_hash = ?",
+            (connector_id, sha256_hash),
+        )
+
+    def get_acquired_doc_by_url(self, connector_id: str, source_url: str) -> dict[str, Any] | None:
+        return self._fetchone(
+            "SELECT * FROM acquired_documents WHERE connector_id = ? AND source_url = ? ORDER BY updated_at DESC LIMIT 1",
+            (connector_id, source_url),
+        )
+
+    def save_acquired_document(self, doc: dict[str, Any], pages: list[dict[str, Any]]) -> tuple[dict[str, Any], str]:
+        """Saves a real acquired document with immutable version tracking and page-level extraction.
+
+        Returns (document_record, change_classification: 'DUPLICATE'|'NEW_PUBLICATION'|'DOCUMENT_REPLACEMENT').
+        Never silently overwrites an existing document version!
+        """
+        connector_id = str(doc["connector_id"])
+        sha = str(doc["sha256_hash"])
+        now = utcnow()
+
+        # 1. Exact duplicate by (connector_id, sha256_hash)
+        dup = self.get_acquired_doc_by_hash(connector_id, sha)
+        if dup:
+            return dup, "DUPLICATE"
+
+        # 2. Check if same source_url already exists with a DIFFERENT hash (version replacement!)
+        prev = self.get_acquired_doc_by_url(connector_id, str(doc["source_url"]))
+        with self._lock:
+            if prev:
+                doc_id = prev["id"]
+                new_ver = int(prev.get("latest_version") or 1) + 1
+                prev_hash = prev["sha256_hash"]
+                change_cls = "DOCUMENT_REPLACEMENT"
+                self._conn.execute(
+                    "UPDATE acquired_documents SET final_url=?, local_file_path=?, downloaded_at=?, http_status=?, "
+                    "content_type=?, file_size=?, sha256_hash=?, document_title=?, page_count=?, is_ocr_machine_extracted=?, "
+                    "extraction_method=?, extraction_status=?, identity_status=?, legal_status=?, detected_sections_count=?, "
+                    "extraction_error=?, latest_version=?, updated_at=? WHERE id=?",
+                    (
+                        doc["final_url"],
+                        doc["local_file_path"],
+                        doc.get("downloaded_at") or now,
+                        int(doc["http_status"]),
+                        doc["content_type"],
+                        int(doc["file_size"]),
+                        sha,
+                        doc["document_title"],
+                        int(doc.get("page_count") or 0),
+                        1 if doc.get("is_ocr_machine_extracted") else 0,
+                        doc.get("extraction_method") or "none",
+                        doc.get("extraction_status") or "PENDING",
+                        doc.get("identity_status") or "UNVERIFIED",
+                        doc.get("legal_status") or "UNKNOWN",
+                        int(doc.get("detected_sections_count") or 0),
+                        doc.get("extraction_error"),
+                        new_ver,
+                        now,
+                        doc_id,
+                    ),
+                )
+            else:
+                doc_id = new_id()
+                new_ver = 1
+                prev_hash = None
+                change_cls = "NEW_PUBLICATION"
+                self._conn.execute(
+                    "INSERT INTO acquired_documents ("
+                    "id, connector_id, source_url, final_url, local_file_path, downloaded_at, http_status, "
+                    "content_type, file_size, sha256_hash, document_title, document_number, issuing_authority, "
+                    "publication_date, effective_date, language, file_format, page_count, is_ocr_machine_extracted, "
+                    "extraction_method, fetch_status, extraction_status, identity_status, provision_verification_status, "
+                    "legal_status, applicability_status, sop_impact_status, gap_confirmation_status, "
+                    "detected_sections_count, extraction_error, latest_version, created_at, updated_at"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        doc_id,
+                        connector_id,
+                        doc["source_url"],
+                        doc["final_url"],
+                        doc["local_file_path"],
+                        doc.get("downloaded_at") or now,
+                        int(doc["http_status"]),
+                        doc["content_type"],
+                        int(doc["file_size"]),
+                        sha,
+                        doc["document_title"],
+                        doc.get("document_number"),
+                        doc["issuing_authority"],
+                        doc.get("publication_date"),
+                        doc.get("effective_date"),
+                        doc.get("language") or "unknown",
+                        doc["file_format"],
+                        int(doc.get("page_count") or 0),
+                        1 if doc.get("is_ocr_machine_extracted") else 0,
+                        doc.get("extraction_method") or "none",
+                        doc.get("fetch_status") or "SUCCESS",
+                        doc.get("extraction_status") or "PENDING",
+                        doc.get("identity_status") or "UNVERIFIED",
+                        doc.get("provision_verification_status") or "LEGAL_VERIFICATION_REQUIRED",
+                        doc.get("legal_status") or "UNKNOWN",
+                        doc.get("applicability_status") or "PENDING_ASSESSMENT",
+                        doc.get("sop_impact_status") or "NOT_ANALYZED",
+                        doc.get("gap_confirmation_status") or "PENDING_REVIEW",
+                        int(doc.get("detected_sections_count") or 0),
+                        doc.get("extraction_error"),
+                        new_ver,
+                        now,
+                        now,
+                    ),
+                )
+
+            # Record immutable version entry (always preserves previous_hash and local_file_path)
+            self._conn.execute(
+                "INSERT INTO acquired_document_versions "
+                "(id, document_id, version_number, source_url, local_file_path, previous_hash, sha256_hash, change_classification, verification_status, detected_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    new_id(),
+                    doc_id,
+                    new_ver,
+                    doc["source_url"],
+                    doc["local_file_path"],
+                    prev_hash,
+                    sha,
+                    change_cls,
+                    "LEGAL_VERIFICATION_REQUIRED",
+                    now,
+                ),
+            )
+
+            # Store page-level extracted text preserving page traceability
+            self._conn.execute("DELETE FROM acquired_document_pages WHERE document_id = ?", (doc_id,))
+            for p in pages:
+                text = str(p.get("extracted_text") or "")
+                self._conn.execute(
+                    "INSERT INTO acquired_document_pages "
+                    "(id, document_id, page_number, extracted_text, is_ocr, needs_ocr, section_markers_json, char_count) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        new_id(),
+                        doc_id,
+                        int(p.get("page_number") or 1),
+                        text,
+                        1 if p.get("is_ocr") else 0,
+                        1 if p.get("needs_ocr") else 0,
+                        json.dumps(p.get("section_markers") or []),
+                        len(text),
+                    ),
+                )
+            self._conn.commit()
+
+        saved = self._fetchone("SELECT * FROM acquired_documents WHERE id = ?", (doc_id,))
+        return saved, change_cls  # type: ignore[return-value]
+
+    def list_acquired_documents(self, connector_id: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        if connector_id:
+            return self._fetchall(
+                "SELECT * FROM acquired_documents WHERE connector_id = ? ORDER BY updated_at DESC LIMIT ?",
+                (connector_id, limit),
+            )
+        return self._fetchall("SELECT * FROM acquired_documents ORDER BY updated_at DESC LIMIT ?", (limit,))
+
+    def list_acquired_document_versions(self, document_id: str) -> list[dict[str, Any]]:
+        return self._fetchall(
+            "SELECT * FROM acquired_document_versions WHERE document_id = ? ORDER BY version_number DESC",
+            (document_id,),
+        )
+
+    def list_acquired_document_pages(self, document_id: str) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            "SELECT * FROM acquired_document_pages WHERE document_id = ? ORDER BY page_number ASC",
+            (document_id,),
+        )
+        for r in rows:
+            try:
+                r["section_markers"] = json.loads(r.get("section_markers_json") or "[]")
+            except Exception:
+                r["section_markers"] = []
+        return rows
+
+    # -----------------------------------------------------------------------
+    # Extracted Legal Provisions & Human Legal Review Workflow (Schema V12)
+    # -----------------------------------------------------------------------
+
+    def get_acquired_document(self, document_id: str) -> dict[str, Any] | None:
+        return self._fetchone("SELECT * FROM acquired_documents WHERE id = ?", (document_id,))
+
+    def update_acquired_document_metadata(self, document_id: str, **fields: Any) -> dict[str, Any] | None:
+        allowed = {
+            "document_title",
+            "document_number",
+            "publication_date",
+            "effective_date",
+            "document_kind",
+            "language",
+            "identity_status",
+            "provision_verification_status",
+            "legal_status",
+            "applicability_status",
+            "sop_impact_status",
+            "gap_confirmation_status",
+            "detected_sections_count",
+        }
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return self.get_acquired_document(document_id)
+        updates["updated_at"] = utcnow()
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        params = list(updates.values()) + [document_id]
+        with self._lock:
+            self._conn.execute(f"UPDATE acquired_documents SET {set_clause} WHERE id = ?", params)
+            self._conn.commit()
+        return self.get_acquired_document(document_id)
+
+    def save_extracted_provisions(
+        self,
+        document_id: str,
+        provisions: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Stores extracted provisions idempotently without overwriting human-verified decisions."""
+        doc = self.get_acquired_document(document_id)
+        if not doc:
+            return []
+        now = utcnow()
+        saved_ids: list[str] = []
+
+        with self._lock:
+            existing_rows = self._conn.execute(
+                "SELECT id, section_number, subsection_number, clause_number, page_number, review_status "
+                "FROM extracted_provisions WHERE document_id = ?",
+                (document_id,),
+            ).fetchall()
+            existing_by_key = {
+                (
+                    str(r["section_number"] or ""),
+                    str(r["subsection_number"] or ""),
+                    str(r["clause_number"] or ""),
+                    int(r["page_number"] or 1),
+                ): dict(r)
+                for r in existing_rows
+            }
+
+            for p in provisions:
+                key = (
+                    str(p.get("section_number") or ""),
+                    str(p.get("subsection_number") or ""),
+                    str(p.get("clause_number") or ""),
+                    int(p.get("page_number") or 1),
+                )
+                ex = existing_by_key.get(key)
+                if ex:
+                    # Preserve human decisions (VERIFIED / REJECTED / SUPERSEDED)!
+                    if ex["review_status"] in ("VERIFIED", "REJECTED", "SUPERSEDED"):
+                        saved_ids.append(ex["id"])
+                        continue
+                    self._conn.execute(
+                        "UPDATE extracted_provisions SET document_version=?, source_url=?, document_title=?, "
+                        "document_number=?, issuing_authority=?, publication_date=?, effective_date=?, "
+                        "chapter_label=?, heading=?, verbatim_text=?, language=?, extraction_method=?, "
+                        "extraction_confidence=?, is_ocr_machine_extracted=?, updated_at=? WHERE id=?",
+                        (
+                            int(p.get("document_version") or doc.get("latest_version") or 1),
+                            str(p.get("source_url") or doc.get("final_url") or doc.get("source_url")),
+                            p.get("document_title") or doc.get("document_title"),
+                            p.get("document_number") or doc.get("document_number"),
+                            p.get("issuing_authority") or doc.get("issuing_authority"),
+                            p.get("publication_date") or doc.get("publication_date"),
+                            p.get("effective_date") or doc.get("effective_date"),
+                            p.get("chapter_label"),
+                            p.get("heading"),
+                            str(p.get("verbatim_text") or ""),
+                            str(p.get("language") or doc.get("language") or "unknown"),
+                            str(p.get("extraction_method") or doc.get("extraction_method") or "unknown"),
+                            float(p.get("extraction_confidence") or 0.0),
+                            1 if p.get("is_ocr_machine_extracted") else 0,
+                            now,
+                            ex["id"],
+                        ),
+                    )
+                    saved_ids.append(ex["id"])
+                else:
+                    pid = p.get("id") or f"prov_{new_id()[:12]}"
+                    status = str(p.get("review_status") or "EXTRACTED")
+                    allowed_statuses = {
+                        "EXTRACTED",
+                        "EXTRACTION_REVIEW_REQUIRED",
+                        "IDENTITY_VERIFICATION_REQUIRED",
+                        "LEGAL_VERIFICATION_REQUIRED",
+                        "VERIFIED",
+                        "REJECTED",
+                        "SUPERSEDED",
+                    }
+                    if status not in allowed_statuses:
+                        status = "EXTRACTED"
+                    self._conn.execute(
+                        "INSERT INTO extracted_provisions ("
+                        "id, document_id, document_version, source_url, document_title, document_number, "
+                        "issuing_authority, publication_date, effective_date, chapter_label, section_number, "
+                        "subsection_number, clause_number, heading, verbatim_text, language, page_number, "
+                        "extraction_method, extraction_confidence, is_ocr_machine_extracted, review_status, "
+                        "created_at, updated_at"
+                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            pid,
+                            document_id,
+                            int(p.get("document_version") or doc.get("latest_version") or 1),
+                            str(p.get("source_url") or doc.get("final_url") or doc.get("source_url")),
+                            p.get("document_title") or doc.get("document_title"),
+                            p.get("document_number") or doc.get("document_number"),
+                            p.get("issuing_authority") or doc.get("issuing_authority"),
+                            p.get("publication_date") or doc.get("publication_date"),
+                            p.get("effective_date") or doc.get("effective_date"),
+                            p.get("chapter_label"),
+                            p.get("section_number"),
+                            p.get("subsection_number"),
+                            p.get("clause_number"),
+                            p.get("heading"),
+                            str(p.get("verbatim_text") or ""),
+                            str(p.get("language") or doc.get("language") or "unknown"),
+                            int(p.get("page_number") or 1),
+                            str(p.get("extraction_method") or doc.get("extraction_method") or "unknown"),
+                            float(p.get("extraction_confidence") or 0.0),
+                            1 if p.get("is_ocr_machine_extracted") else 0,
+                            status,
+                            now,
+                            now,
+                        ),
+                    )
+                    saved_ids.append(pid)
+
+            total_cnt = self._conn.execute(
+                "SELECT COUNT(*) FROM extracted_provisions WHERE document_id = ?",
+                (document_id,),
+            ).fetchone()[0]
+            self._conn.execute(
+                "UPDATE acquired_documents SET detected_sections_count=?, updated_at=? WHERE id=?",
+                (int(total_cnt), now, document_id),
+            )
+            self._conn.commit()
+
+        return [r for pid in saved_ids if (r := self.get_extracted_provision(pid)) is not None]
+
+    def get_extracted_provision(self, provision_id: str) -> dict[str, Any] | None:
+        return self._fetchone(
+            "SELECT p.*, d.connector_id, d.file_format, d.local_file_path, d.sha256_hash, d.document_kind, "
+            "d.final_url as doc_final_url, d.downloaded_at as doc_downloaded_at, d.extraction_status as doc_extraction_status "
+            "FROM extracted_provisions p JOIN acquired_documents d ON d.id = p.document_id WHERE p.id = ?",
+            (provision_id,),
+        )
+
+    def list_extracted_provisions(
+        self,
+        *,
+        document_id: str | None = None,
+        review_status: str | None = None,
+        review_statuses: list[str] | None = None,
+        language: str | None = None,
+        limit: int = 200,
+    ) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if document_id:
+            clauses.append("p.document_id = ?")
+            params.append(document_id)
+        if review_status:
+            clauses.append("p.review_status = ?")
+            params.append(review_status)
+        if review_statuses:
+            placeholders = ",".join("?" for _ in review_statuses)
+            clauses.append(f"p.review_status IN ({placeholders})")
+            params.extend(review_statuses)
+        if language:
+            clauses.append("p.language = ?")
+            params.append(language)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(limit)
+        return self._fetchall(
+            f"SELECT p.*, d.connector_id, d.file_format, d.sha256_hash, d.document_kind, "
+            f"d.final_url as doc_final_url, d.downloaded_at as doc_downloaded_at, d.extraction_status as doc_extraction_status "
+            f"FROM extracted_provisions p JOIN acquired_documents d ON d.id = p.document_id "
+            f"{where} ORDER BY p.updated_at DESC, p.page_number ASC LIMIT ?",
+            tuple(params),
+        )
+
+    def review_extracted_provision(
+        self,
+        provision_id: str,
+        *,
+        new_status: str,
+        reviewer: str,
+        note: str,
+        document_identity_verified: bool = False,
+        provision_number_verified: bool = False,
+        extraction_confirmed: bool = False,
+        corrected_text: str | None = None,
+    ) -> dict[str, Any]:
+        """Applies a human legal review decision with strict checklist enforcement for VERIFIED."""
+        allowed = {
+            "EXTRACTED",
+            "EXTRACTION_REVIEW_REQUIRED",
+            "IDENTITY_VERIFICATION_REQUIRED",
+            "LEGAL_VERIFICATION_REQUIRED",
+            "VERIFIED",
+            "REJECTED",
+            "SUPERSEDED",
+        }
+        status = new_status.strip().upper()
+        if status not in allowed:
+            raise ValueError(f"Invalid review_status '{new_status}'.")
+        if not reviewer.strip():
+            raise ValueError("Reviewer identity is required.")
+        if not note.strip():
+            raise ValueError("A written review rationale/note is required.")
+
+        if status == "VERIFIED":
+            missing_checks = []
+            if not document_identity_verified:
+                missing_checks.append("document_identity_verified")
+            if not provision_number_verified:
+                missing_checks.append("provision_number_verified")
+            if not extraction_confirmed:
+                missing_checks.append("extraction_confirmed")
+            if missing_checks:
+                raise ValueError(
+                    "Cannot mark provision VERIFIED without confirming: " + ", ".join(missing_checks)
+                )
+
+        existing = self.get_extracted_provision(provision_id)
+        if not existing:
+            raise KeyError(f"Extracted provision '{provision_id}' not found.")
+
+        prev_status = existing["review_status"]
+        now = utcnow()
+        verified_by = reviewer.strip() if status == "VERIFIED" else existing.get("verified_by")
+        verified_at = now if status == "VERIFIED" else existing.get("verified_at")
+        final_corrected = corrected_text.strip() if (corrected_text and corrected_text.strip()) else existing.get("corrected_text")
+
+        with self._lock:
+            self._conn.execute(
+                "UPDATE extracted_provisions SET review_status=?, verified_by=?, verified_at=?, "
+                "review_note=?, corrected_text=?, updated_at=? WHERE id=?",
+                (status, verified_by, verified_at, note.strip(), final_corrected, now, provision_id),
+            )
+            log_id = f"rev_{new_id()[:12]}"
+            self._conn.execute(
+                "INSERT INTO provision_review_logs ("
+                "id, provision_id, previous_status, new_status, reviewer, note, "
+                "document_identity_verified, provision_number_verified, extraction_confirmed, corrected_text, reviewed_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    log_id,
+                    provision_id,
+                    prev_status,
+                    status,
+                    reviewer.strip(),
+                    note.strip(),
+                    1 if document_identity_verified else 0,
+                    1 if provision_number_verified else 0,
+                    1 if extraction_confirmed else 0,
+                    final_corrected,
+                    now,
+                ),
+            )
+            # Update parent acquired_document verification summaries honestly
+            doc_id = existing["document_id"]
+            if document_identity_verified:
+                self._conn.execute(
+                    "UPDATE acquired_documents SET identity_status='VERIFIED', updated_at=? WHERE id=?",
+                    (now, doc_id),
+                )
+            ver_cnt = self._conn.execute(
+                "SELECT COUNT(*) FROM extracted_provisions WHERE document_id=? AND review_status='VERIFIED'",
+                (doc_id,),
+            ).fetchone()[0]
+            if ver_cnt > 0:
+                self._conn.execute(
+                    "UPDATE acquired_documents SET provision_verification_status='VERIFIED', legal_status='IN_FORCE', updated_at=? WHERE id=?",
+                    (now, doc_id),
+                )
+            elif status == "REJECTED":
+                self._conn.execute(
+                    "UPDATE acquired_documents SET provision_verification_status='LEGAL_VERIFICATION_REQUIRED', updated_at=? WHERE id=?",
+                    (now, doc_id),
+                )
+            self._conn.commit()
+
+        self.log_legal_audit(
+            event_type=f"provision_review_{status.lower()}",
+            entity_type="extracted_provision",
+            entity_id=provision_id,
+            actor_id=reviewer.strip(),
+            verification_status=status,
+            details={
+                "document_id": existing["document_id"],
+                "previous_status": prev_status,
+                "new_status": status,
+                "note": note.strip(),
+                "document_identity_verified": document_identity_verified,
+                "provision_number_verified": provision_number_verified,
+                "extraction_confirmed": extraction_confirmed,
+            },
+        )
+        return self.get_extracted_provision(provision_id)  # type: ignore[return-value]
+
+    def list_provision_review_logs(self, provision_id: str) -> list[dict[str, Any]]:
+        return self._fetchall(
+            "SELECT * FROM provision_review_logs WHERE provision_id = ? ORDER BY reviewed_at DESC",
+            (provision_id,),
+        )
+
+    def get_provision_summary_counts(self) -> dict[str, int]:
+        rows = self._fetchall("SELECT review_status, COUNT(*) as cnt FROM extracted_provisions GROUP BY review_status")
+        by_status = {str(r["review_status"]): int(r["cnt"]) for r in rows}
+        pending = sum(
+            by_status.get(s, 0)
+            for s in ("EXTRACTED", "EXTRACTION_REVIEW_REQUIRED", "IDENTITY_VERIFICATION_REQUIRED", "LEGAL_VERIFICATION_REQUIRED")
+        )
+        return {
+            "total": sum(by_status.values()),
+            "pending_review": pending,
+            "verified": by_status.get("VERIFIED", 0),
+            "rejected": by_status.get("REJECTED", 0),
+            "superseded": by_status.get("SUPERSEDED", 0),
+            "by_status": by_status,  # type: ignore[dict-item]
+        }
+
+    # -----------------------------------------------------------------------
+    # Phase 14: Amendment Intelligence, Company Profile, Evidence & Actions (V13)
+    # -----------------------------------------------------------------------
+
+    def update_provision_amendment_metadata(
+        self,
+        provision_id: str,
+        *,
+        reviewer: str,
+        note: str,
+        amendment_status: str | None = None,
+        in_force_status: str | None = None,
+        superseded_by_provision_id: str | None = None,
+        effective_date: str | None = None,
+        applicable_from_date: str | None = None,
+        applicable_until_date: str | None = None,
+        section_number: str | None = None,
+        subsection_number: str | None = None,
+        clause_number: str | None = None,
+    ) -> dict[str, Any]:
+        existing = self.get_extracted_provision(provision_id)
+        if not existing:
+            raise KeyError(f"Provision '{provision_id}' not found.")
+        allowed_amend = {"UNKNOWN", "UNAMENDED_VERIFIED", "AMENDED", "REPEALED", "SUPERSEDED"}
+        allowed_force = {"UNKNOWN", "IN_FORCE", "NOT_YET_IN_FORCE", "REPEALED", "SUPERSEDED"}
+        a_st = (amendment_status or existing.get("amendment_status") or "UNKNOWN").upper()
+        f_st = (in_force_status or existing.get("in_force_status") or "UNKNOWN").upper()
+        if a_st not in allowed_amend:
+            raise ValueError(f"Invalid amendment_status '{a_st}'.")
+        if f_st not in allowed_force:
+            raise ValueError(f"Invalid in_force_status '{f_st}'.")
+
+        now = utcnow()
+        with self._lock:
+            self._conn.execute(
+                "UPDATE extracted_provisions SET amendment_status=?, in_force_status=?, superseded_by_provision_id=?, "
+                "effective_date=?, applicable_from_date=?, applicable_until_date=?, "
+                "section_number=?, subsection_number=?, clause_number=?, updated_at=? WHERE id=?",
+                (
+                    a_st,
+                    f_st,
+                    superseded_by_provision_id if superseded_by_provision_id is not None else existing.get("superseded_by_provision_id"),
+                    effective_date if effective_date is not None else existing.get("effective_date"),
+                    applicable_from_date if applicable_from_date is not None else existing.get("applicable_from_date"),
+                    applicable_until_date if applicable_until_date is not None else existing.get("applicable_until_date"),
+                    section_number if section_number is not None else existing.get("section_number"),
+                    subsection_number if subsection_number is not None else existing.get("subsection_number"),
+                    clause_number if clause_number is not None else existing.get("clause_number"),
+                    now,
+                    provision_id,
+                ),
+            )
+            self._conn.commit()
+        self.log_legal_audit(
+            event_type="provision_amendment_updated",
+            entity_type="extracted_provision",
+            entity_id=provision_id,
+            actor_id=reviewer,
+            verification_status=f_st,
+            details={
+                "amendment_status": a_st,
+                "in_force_status": f_st,
+                "superseded_by_provision_id": superseded_by_provision_id,
+                "effective_date": effective_date,
+                "applicable_from_date": applicable_from_date,
+                "applicable_until_date": applicable_until_date,
+                "note": note,
+            },
+        )
+        return self.get_extracted_provision(provision_id)  # type: ignore[return-value]
+
+    def update_company_applicability_profile(
+        self,
+        company_id: str,
+        workspace_id: str,
+        fields: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        allowed = {
+            "industry",
+            "manufacturing_activities",
+            "factory_location",
+            "factory_category",
+            "employee_count",
+            "female_employee_count",
+            "products_and_processes",
+            "tin_number",
+            "bin_number",
+            "env_license_status",
+            "operational_licenses",
+        }
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return self.get_company(company_id, workspace_id)
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        params = list(updates.values()) + [company_id, workspace_id]
+        with self._lock:
+            self._conn.execute(
+                f"UPDATE company_profiles SET {set_clause} WHERE id = ? AND workspace_id = ?",
+                params,
+            )
+            self._conn.commit()
+        return self.get_company(company_id, workspace_id)
+
+    def upsert_compliance_evidence(
+        self,
+        *,
+        workspace_id: str,
+        provision_id: str,
+        finding_id: str,
+        evidence_status: str,
+        evidence_note: str,
+        reviewer: str,
+        sop_id: str | None = None,
+        sop_section: str | None = None,
+        evidence_reference: str | None = None,
+    ) -> dict[str, Any]:
+        allowed = {
+            "CONTROL VERIFIED",
+            "EVIDENCE REQUIRED",
+            "POTENTIAL GAP",
+            "CONFIRMED GAP — EVIDENCE SUPPORTS THE FINDING",
+            "LEGAL REVIEW REQUIRED",
+        }
+        st = evidence_status.strip().upper()
+        if st not in allowed:
+            raise ValueError(f"Invalid evidence_status '{evidence_status}'.")
+        if not evidence_note.strip():
+            raise ValueError("Evidence assessment note is required.")
+        now = utcnow()
+        eid = f"ev_{new_id()[:12]}"
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO compliance_evidence_records ("
+                "id, workspace_id, provision_id, finding_id, sop_id, sop_section, "
+                "evidence_status, evidence_note, evidence_reference, reviewer, reviewed_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(workspace_id, provision_id, finding_id) DO UPDATE SET "
+                "evidence_status=excluded.evidence_status, evidence_note=excluded.evidence_note, "
+                "evidence_reference=excluded.evidence_reference, sop_id=excluded.sop_id, "
+                "sop_section=excluded.sop_section, reviewer=excluded.reviewer, reviewed_at=excluded.reviewed_at",
+                (eid, workspace_id, provision_id, finding_id, sop_id, sop_section, st, evidence_note.strip(), evidence_reference, reviewer, now),
+            )
+            self._conn.commit()
+        self.log_legal_audit(
+            event_type="compliance_evidence_assessed",
+            entity_type="extracted_provision",
+            entity_id=provision_id,
+            workspace_id=workspace_id,
+            actor_id=reviewer,
+            verification_status=st,
+            details={"finding_id": finding_id, "evidence_note": evidence_note.strip(), "evidence_reference": evidence_reference},
+        )
+        return self._fetchone(
+            "SELECT * FROM compliance_evidence_records WHERE workspace_id=? AND provision_id=? AND finding_id=?",
+            (workspace_id, provision_id, finding_id),
+        )  # type: ignore[return-value]
+
+    def list_compliance_evidence(self, workspace_id: str, provision_id: str | None = None) -> list[dict[str, Any]]:
+        if provision_id:
+            return self._fetchall(
+                "SELECT * FROM compliance_evidence_records WHERE workspace_id=? AND provision_id=? ORDER BY reviewed_at DESC",
+                (workspace_id, provision_id),
+            )
+        return self._fetchall(
+            "SELECT * FROM compliance_evidence_records WHERE workspace_id=? ORDER BY reviewed_at DESC",
+            (workspace_id,),
+        )
+
+    def upsert_verified_corrective_action(self, *, workspace_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        now = utcnow()
+        action_id = str(data["action_id"])
+        existing = self._fetchone(
+            "SELECT * FROM verified_corrective_actions WHERE workspace_id=? AND action_id=?",
+            (workspace_id, action_id),
+        )
+        if existing:
+            return self._decode_action(existing)
+        rec_id = f"vca_{new_id()[:12]}"
+        history = [{"event": "CREATED", "actor": data.get("reviewer") or "system", "at": now, "note": "Generated from verified legal provision intelligence."}]
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO verified_corrective_actions ("
+                "id, action_id, workspace_id, finding_id, provision_id, document_id, legal_source_label, "
+                "affected_sop_and_section, risk_rationale, responsible_role, required_action, "
+                "internal_deadline, statutory_deadline, required_evidence, evidence_status, status, "
+                "history_json, created_at, updated_at"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    rec_id,
+                    action_id,
+                    workspace_id,
+                    str(data["finding_id"]),
+                    str(data["provision_id"]),
+                    str(data["document_id"]),
+                    str(data["legal_source_label"]),
+                    str(data["affected_sop_and_section"]),
+                    str(data["risk_rationale"]),
+                    str(data["responsible_role"]),
+                    str(data["required_action"]),
+                    data.get("internal_deadline"),
+                    data.get("statutory_deadline"),
+                    str(data["required_evidence"]),
+                    str(data.get("evidence_status") or "EVIDENCE REQUIRED"),
+                    "OPEN",
+                    json.dumps(history),
+                    now,
+                    now,
+                ),
+            )
+            self._conn.commit()
+        return self._decode_action(self._fetchone("SELECT * FROM verified_corrective_actions WHERE id=?", (rec_id,)))  # type: ignore[arg-type]
+
+    def _decode_action(self, row: dict[str, Any]) -> dict[str, Any]:
+        out = dict(row)
+        try:
+            out["history"] = json.loads(out.get("history_json") or "[]")
+        except Exception:
+            out["history"] = []
+        return out
+
+    def list_verified_corrective_actions(self, workspace_id: str, provision_id: str | None = None) -> list[dict[str, Any]]:
+        if provision_id:
+            rows = self._fetchall(
+                "SELECT * FROM verified_corrective_actions WHERE workspace_id=? AND provision_id=? ORDER BY created_at DESC",
+                (workspace_id, provision_id),
+            )
+        else:
+            rows = self._fetchall(
+                "SELECT * FROM verified_corrective_actions WHERE workspace_id=? ORDER BY updated_at DESC",
+                (workspace_id,),
+            )
+        return [self._decode_action(r) for r in rows]
+
+    def update_verified_corrective_action(
+        self,
+        *,
+        workspace_id: str,
+        action_id: str,
+        status: str,
+        reviewer: str,
+        note: str,
+        evidence_status: str | None = None,
+        internal_deadline: str | None = None,
+    ) -> dict[str, Any]:
+        allowed_status = {"OPEN", "IN_PROGRESS", "PENDING_CLOSURE_REVIEW", "CLOSED"}
+        st = status.strip().upper()
+        if st not in allowed_status:
+            raise ValueError(f"Invalid corrective action status '{status}'.")
+        if not note.strip():
+            raise ValueError("A written note is required for corrective action audit history.")
+        existing = self._fetchone(
+            "SELECT * FROM verified_corrective_actions WHERE workspace_id=? AND action_id=?",
+            (workspace_id, action_id),
+        )
+        if not existing:
+            raise KeyError(f"Corrective action '{action_id}' not found.")
+        decoded = self._decode_action(existing)
+        now = utcnow()
+        history = list(decoded.get("history") or [])
+        history.append({"event": st, "actor": reviewer, "at": now, "note": note.strip()})
+        closed_at = now if st == "CLOSED" else existing.get("closed_at")
+        closure_note = note.strip() if st == "CLOSED" else existing.get("closure_note")
+        new_ev = (evidence_status or existing.get("evidence_status") or "EVIDENCE REQUIRED").upper()
+        new_dl = internal_deadline if internal_deadline is not None else existing.get("internal_deadline")
+        with self._lock:
+            self._conn.execute(
+                "UPDATE verified_corrective_actions SET status=?, evidence_status=?, internal_deadline=?, "
+                "reviewer=?, closure_note=?, closed_at=?, history_json=?, updated_at=? "
+                "WHERE workspace_id=? AND action_id=?",
+                (st, new_ev, new_dl, reviewer, closure_note, closed_at, json.dumps(history), now, workspace_id, action_id),
+            )
+            self._conn.commit()
+        self.log_legal_audit(
+            event_type=f"corrective_action_{st.lower()}",
+            entity_type="verified_corrective_action",
+            entity_id=action_id,
+            workspace_id=workspace_id,
+            actor_id=reviewer,
+            verification_status=st,
+            details={"provision_id": existing["provision_id"], "note": note.strip(), "evidence_status": new_ev},
+        )
+        return self._decode_action(
+            self._fetchone("SELECT * FROM verified_corrective_actions WHERE workspace_id=? AND action_id=?", (workspace_id, action_id))  # type: ignore[arg-type]
+        )

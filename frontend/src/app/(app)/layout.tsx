@@ -2,7 +2,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Navbar } from '@/components/Navbar';
-import { LegalDisclaimer } from '@/components/LegalDisclaimer';
+import { Footer } from '@/components/Footer';
 import { BackendStatus } from '@/components/BackendStatus';
 import { AuthProvider } from '@/context/AuthContext';
 import { UpgradeModal } from '@/components/UpgradeModal';
@@ -28,9 +28,26 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = cookieStore.get('complianceos_session')?.value;
   const headersList = await headers();
   const currentPath = sanitizeNextUrl(headersList.get('x-current-path') || '/');
+  const barePath = currentPath.split('?')[0];
+  const isPublicBrowseRoute = barePath === '/' || barePath === '/pricing';
 
   if (!session) {
-    redirect(`/login?next=${encodeURIComponent(currentPath)}`);
+    if (!isPublicBrowseRoute) {
+      redirect(`/login?next=${encodeURIComponent(currentPath)}`);
+    }
+    return (
+      <AuthProvider initialData={null}>
+        <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#e9f5f4] via-[#f6fafa] to-slate-50 text-slate-900 antialiased selection:bg-[#0d6e6e] selection:text-white">
+          <Navbar />
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8">
+            <BackendStatus />
+            {children}
+          </main>
+          <UpgradeModal />
+          <Footer />
+        </div>
+      </AuthProvider>
+    );
   }
 
   let meData: MeResponse | null = null;
@@ -56,25 +73,20 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     meData = null;
   }
 
-  if (!meData) {
+  if (!meData && !isPublicBrowseRoute) {
     redirect(`/login?reauth=1&next=${encodeURIComponent(currentPath)}`);
   }
 
   return (
     <AuthProvider initialData={meData}>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-500 selection:text-white">
+      <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#e9f5f4] via-[#f6fafa] to-slate-50 text-slate-900 antialiased selection:bg-[#0d6e6e] selection:text-white">
         <Navbar />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8">
           <BackendStatus />
           {children}
         </main>
         <UpgradeModal />
-        <footer className="border-t border-slate-200/80 bg-white py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div>© 2026 LexGOV AI Technologies Inc. Designed for Bangladeshi SME Compliance.</div>
-            <LegalDisclaimer compact />
-          </div>
-        </footer>
+        <Footer />
       </div>
     </AuthProvider>
   );

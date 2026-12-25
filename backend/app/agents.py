@@ -16,6 +16,11 @@ from rapidfuzz import fuzz
 
 from .db import new_id
 from .documents import chunk_text
+from .legal_integrity import (
+    CitationIntegrityValidator,
+    _infer_department,
+    evaluate_review_gate,
+)
 from .regulations import RegulationPair, load_regulation_pair, make_regulation_pair, load_regulation_pair_by_id
 from .schemas import AnalyzerLLMOutput, GeneratorLLMOutput, WatcherLLMOutput
 from .services import Services
@@ -27,8 +32,11 @@ URGENCIES = {"low", "medium", "high", "critical"}
 CHANGE_TYPES = {"amendment", "new_obligation", "repeal", "clarification"}
 
 SYSTEM_PROMPT = (
-    "You are a meticulous regulatory compliance analyst for Bangladeshi SMEs, specialising in NBR VAT law. "
-    "Base every statement strictly on the texts provided. Never invent clauses, numbers, or quotes. "
+    "You are a meticulous regulatory compliance analyst for Bangladeshi SMEs. "
+    "Base every statement strictly on the exact texts provided. "
+    "NEVER invent laws, SRO numbers, sections, clauses, deadlines, penalties, officer mandates, or quotes. "
+    "If a legal claim is not explicitly stated in the provided text, say 'LEGAL VERIFICATION REQUIRED' instead of guessing. "
+    "Distinguish statutory requirements from internal company policies and illustrative demo scenarios. "
     "When asked for a quote, copy it character-for-character from the provided text."
 )
 
@@ -232,9 +240,10 @@ def run_critic(
     is_ocr = (document.get("extraction_method") or "text") != "text"
     doc_ocr_confidence = document.get("ocr_confidence") if is_ocr else None
     ocr_method = document.get("extraction_method") if is_ocr else None
+    validator = CitationIntegrityValidator(db=svc.db, quote_threshold=threshold)
 
     verified: list[dict] = []
-    for f in analysis["findings"]:
+    for idx, f in enumerate(analysis["findings"], 1):
         claimed = f["citation_source"]
         candidates = sop_sources if claimed == "sop" else reg_sources if claimed == "regulation" else []
         confidence, chunk, verbatim = verify_citation(f["citation_text_snippet"], candidates or sop_sources + reg_sources)
@@ -248,6 +257,69 @@ def run_critic(
         is_citation_ocr = is_ocr and (chunk is not None and chunk.source == document.get("filename"))
         if is_citation_ocr and doc_ocr_confidence and doc_ocr_confidence < 0.85:
             ok = False
+
+        # Determine source instrument & metadata for 7-step Legal Source Verification.
+        is_sop_citation = chunk is not None and chunk.source == document.get("filename")
+        cited_instrument = chunk.source if ok else (pair.after_title if claimed == "regulation" else document.get("filename", "Unverified"))
+        cited_section = chunk.section if ok else (f["citation_section"] or "Unknown")
+
+        integrity = validator.validate(
+            claim_text=f"{f['issue']}. {f['explanation']}",
+            cited_instrument=cited_instrument,
+            cited_section=cited_section,
+            cited_snippet=f["citation_text_snippet"],
+            source_chunks=sop_sources if is_sop_citation else reg_sources,
+            official_source_url=None if is_sop_citation else pair.official_source_url,
+            document_number=None if is_sop_citation else pair.document_number,
+            issuing_authority="Internal Company Policy" if is_sop_citation else pair.issuing_authority,
+            publication_date=None if is_sop_citation else pair.publication_date,
+            effective_date=None if is_sop_citation else pair.effective_date,
+            amendment_status="internal" if is_sop_citation else pair.amendment_status,
+            repeal_supersession_status="internal" if is_sop_citation else pair.repeal_supersession_status,
+            is_sample=False if is_sop_citation else pair.is_sample,
+            declared_type="INTERNAL_POLICY" if is_sop_citation else ("DEMO_HYPOTHETICAL" if pair.is_sample else None),
+            source_document_reference=(
+                f"sop:{document.get('id', document['filename'])}" if is_sop_citation else pair.source_document_reference
+            ),
+        )
+
+        # If the regulation benchmark itself is demo/sample, never allow even an SOP-cited finding
+        # comparing against it to be shown as statutorily VERIFIED.
+        final_status = integrity.verification_status
+        breakdown_dict = integrity.confidence_breakdown.to_dict() if integrity.confidence_breakdown else None
+        if pair.is_sample and final_status in ("VERIFIED", "PARTIALLY_VERIFIED"):
+            final_status = "LEGAL_VERIFICATION_REQUIRED"
+            if breakdown_dict is not None:
+                breakdown_dict["overall_status"] = final_status
+                breakdown_dict["source_verification_confidence"] = min(
+                    float(breakdown_dict["source_verification_confidence"]), 0.25
+                )
+                lims = list(breakdown_dict.get("limitations") or [])
+                lims.append(
+                    "Benchmarked against a demo/hypothetical regulation scenario without verified official Gazette source."
+                )
+                breakdown_dict["limitations"] = list(dict.fromkeys(lims))
+
+        # Mandatory Human Legal Review Gate
+        gate = evaluate_review_gate(
+            claim_text=f"{f['issue']}. {f['explanation']}",
+            severity=f["severity"],
+            verification_status=final_status,
+            issue_type=f["issue_type"],
+            has_proposed_amendment=True,
+            is_obligation_change=f["issue_type"] in ("conflict", "outdated_reference"),
+        )
+
+        dept = _infer_department(f"{f['issue']} {f['explanation']}")
+        applicability = (
+            "Illustrative scenario only — confirm applicability against official Bangladesh Gazette / NBR instruments."
+            if pair.is_sample
+            else (
+                "Potentially applicable based on matched company SOP text; confirm statutory scope with counsel."
+                if ok
+                else "Applicability undetermined — source verification required."
+            )
+        )
 
         verified.append(
             {
@@ -266,6 +338,35 @@ def run_critic(
                 "confidence": confidence,
                 "flagged_for_review": not ok,
                 "is_ocr": is_citation_ocr,
+                # Extended Legal Accuracy & Source Verification metadata
+                "related_sop_id": document.get("id") or document.get("filename"),
+                "related_obligation_id": f"OBL-{idx:03d}",
+                "verification_status": final_status,
+                "applicability_assessment": applicability,
+                "confidence_breakdown": breakdown_dict,
+                "source_verification": integrity.source_record.to_dict() if integrity.source_record else None,
+                "citation_integrity": {
+                    "document_exists": integrity.document_exists,
+                    "provision_exists": integrity.provision_exists,
+                    "extracted_provision": integrity.extracted_provision,
+                    "claim_supported": integrity.claim_supported,
+                    "snippet_match_score": integrity.snippet_match_score,
+                    "issues_detected": integrity.issues_detected,
+                    "unsupported_deadlines": integrity.unsupported_deadlines,
+                    "unsupported_penalties": integrity.unsupported_penalties,
+                    "unsupported_percentages": integrity.unsupported_percentages,
+                    "outdated_reference_detected": integrity.outdated_reference_detected,
+                    "mismatch_reasons": integrity.mismatch_reasons,
+                },
+                "recommended_action": (
+                    f"Verify governing statutory provision independently, then review and amend "
+                    f"'{document.get('filename', 'SOP')}' ({cited_section}) to resolve: {f['issue']}."
+                ),
+                "responsible_department": dept,
+                "action_owner": "UNASSIGNED — Assign Owner",
+                "human_review_required": gate["review_required"],
+                "human_review_status": gate["review_status"],
+                "human_review_reasons": gate["review_reasons"],
             }
         )
     return verified
