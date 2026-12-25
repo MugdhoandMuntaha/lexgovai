@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MoreHorizontal, Lock, X, User, Settings, LogOut } from 'lucide-react';
+import { LayoutGrid, Lock, X, User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { PlanBadge } from './PlanBadge';
 import { navItems, type NavItem } from '@/lib/navItems';
@@ -100,14 +100,19 @@ export function AppsMenu({ unreadCount = 0 }: AppsMenuProps) {
         aria-label="All features"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        title="All features & apps"
-        className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
+        title="Platform Modules"
+        className={`group flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e6e] ${
           isOpen
-            ? 'bg-[#e8f5f4] text-[#0d6e6e]'
-            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+            ? 'border-[#0d6e6e] bg-[#0d6e6e] text-white shadow-sm'
+            : 'border-slate-200/90 bg-white text-slate-700 shadow-2xs hover:border-[#b7d6d4] hover:bg-[#f4fafa] hover:text-[#0d6e6e]'
         }`}
       >
-        <MoreHorizontal className="h-4 w-4" />
+        <LayoutGrid
+          className={`h-3.5 w-3.5 transition-transform duration-150 ${
+            isOpen ? 'text-white' : 'text-slate-500 group-hover:text-[#0d6e6e]'
+          }`}
+        />
+        <span className="hidden sm:inline">Apps</span>
       </button>
 
       <dialog
