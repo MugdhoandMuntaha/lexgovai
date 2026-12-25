@@ -92,9 +92,8 @@ class GeminiClient:
     _ATTEMPTS = 3
     _RATE_LIMIT_ATTEMPTS = 6
 
-    FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
-    AI_STUDIO_EMBEDDING_FALLBACKS = ("gemini-embedding-001", "text-embedding-004")
-    VERTEX_EMBEDDING_FALLBACKS = ("text-embedding-005", "text-embedding-004", "gemini-embedding-001")
+    FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash")
+    EMBEDDING_FALLBACKS = ("gemini-embedding-001", "text-embedding-004")
 
     def __init__(self, api_key: str, model: str, embedding_model: str, embedding_dimensions: int):
         # Imported lazily so the rest of the app (and the tests) never touch the SDK.
@@ -103,11 +102,7 @@ class GeminiClient:
 
         api_key = api_key.strip()
         self._genai_types = types
-        self._is_vertex = api_key.startswith("AQ.")
-        client_kwargs = {"api_key": api_key, "http_options": types.HttpOptions(timeout=30000)}
-        if self._is_vertex:
-            client_kwargs["vertexai"] = True
-        self._client = genai.Client(**client_kwargs)
+        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
         self.model_name = model
         self._embedding_model = embedding_model
         self._embedding_dimensions = embedding_dimensions
@@ -183,7 +178,7 @@ class GeminiClient:
                         raise LLMError(auth_msg) from exc
                     last_exc = exc
                     logger.warning("Gemini generation (%s) with model %s failed (attempt %d/2): %s", schema.__name__, model, attempt, exc)
-                    if _is_model_not_found_error(exc):
+                    if _is_model_not_found_error(exc) or _is_rate_limit_error(exc):
                         break  # Immediately advance to next fallback model
                     time.sleep(1.0 * attempt)
 
@@ -224,15 +219,7 @@ class GeminiClient:
         raise LLMError(f"Gemini vision OCR text generation failed across all fallback models: {last_exc}") from last_exc
 
     def _embedding_candidate_models(self) -> list[str]:
-        if self._is_vertex:
-            raw = (
-                [self._embedding_model, *self.VERTEX_EMBEDDING_FALLBACKS]
-                if self._embedding_model != "gemini-embedding-001"
-                else [*self.VERTEX_EMBEDDING_FALLBACKS]
-            )
-        else:
-            raw = [self._embedding_model, *self.AI_STUDIO_EMBEDDING_FALLBACKS]
-        return list(dict.fromkeys(m for m in raw if m))
+        return list(dict.fromkeys(m for m in (self._embedding_model, *self.EMBEDDING_FALLBACKS) if m))
 
     def embed(self, texts: list[str], task: EmbeddingTask) -> list[list[float]]:
         types = self._genai_types

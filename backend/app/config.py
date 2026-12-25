@@ -19,7 +19,7 @@ def _csv(value: str) -> list[str]:
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     data_dir: Path = BASE_DIR / "data"
@@ -47,15 +47,9 @@ class Settings:
 
 
 def get_settings() -> Settings:
-    raw_model = (os.getenv("GEMINI_MODEL") or "gemini-2.5-flash").strip()
-    if raw_model in {
-        "gemini-3.5-flash",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
-    }:
-        raw_model = "gemini-2.5-flash"
+    raw_model = (os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+    if "gemini-2.0" in raw_model or "gemini-2.5" in raw_model or "gemini-1.5" in raw_model:
+        raw_model = "gemini-3.5-flash-lite"
 
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or None,

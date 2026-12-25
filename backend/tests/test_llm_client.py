@@ -1,4 +1,4 @@
-"""Unit tests for GeminiClient auth fail-fast, Vertex Express detection, embedding fallbacks, and model config."""
+"""Unit tests for GeminiClient auth fail-fast, model/embedding fallbacks, and model config."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class _DummySchema(BaseModel):
     ok: bool
 
 
-def _make_client_with_models(mock_models, api_key: str = "AIza-fake-test-key", embedding_model: str = "gemini-embedding-001") -> GeminiClient:
+def _make_client_with_models(mock_models, api_key: str = "AQ.fake-test-key", embedding_model: str = "gemini-embedding-001") -> GeminiClient:
     fake_types = SimpleNamespace(
         HttpOptions=lambda **kwargs: kwargs,
         GenerateContentConfig=lambda **kwargs: kwargs,
@@ -30,7 +30,7 @@ def _make_client_with_models(mock_models, api_key: str = "AIza-fake-test-key", e
     with patch.dict("sys.modules", {"google": SimpleNamespace(genai=fake_genai), "google.genai": fake_genai, "google.genai.types": fake_types}):
         return GeminiClient(
             api_key=api_key,
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             embedding_model=embedding_model,
             embedding_dimensions=768,
         )
@@ -84,7 +84,7 @@ def test_api_key_invalid_fails_fast():
     assert "GEMINI_API_KEY" in str(exc.value)
 
 
-def test_vertex_express_key_auto_detection():
+def test_aq_keys_use_ai_studio_endpoint_not_vertex():
     captured: list[dict] = []
 
     def _fake_client(**kwargs):
@@ -100,13 +100,9 @@ def test_vertex_express_key_auto_detection():
     fake_genai = SimpleNamespace(Client=_fake_client, types=fake_types)
 
     with patch.dict("sys.modules", {"google": SimpleNamespace(genai=fake_genai), "google.genai": fake_genai, "google.genai.types": fake_types}):
-        vx = GeminiClient("AQ.fake-vertex-test-key", "gemini-2.5-flash", "gemini-embedding-001", 768)
-        ai = GeminiClient("AIza-fake-ai-studio-key", "gemini-2.5-flash", "gemini-embedding-001", 768)
+        GeminiClient("AQ.fake-ai-studio-key", "gemini-3.5-flash-lite", "gemini-embedding-001", 768)
 
-    assert vx._is_vertex is True
-    assert captured[0].get("vertexai") is True
-    assert ai._is_vertex is False
-    assert "vertexai" not in captured[1]
+    assert "vertexai" not in captured[0]
 
 
 def test_embed_falls_back_on_404_model_without_retrying_missing_model():
@@ -119,16 +115,16 @@ def test_embed_falls_back_on_404_model_without_retrying_missing_model():
                 raise RuntimeError("404 Not Found: model not found")
             return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2]) for _ in contents])
 
-    client = _make_client_with_models(_MockModels(), api_key="AIza-fake-test-key", embedding_model="gemini-embedding-001")
+    client = _make_client_with_models(_MockModels(), embedding_model="gemini-embedding-001")
     vecs = client.embed(["doc one", "doc two"], "RETRIEVAL_DOCUMENT")
 
     assert tried_models == ["gemini-embedding-001", "text-embedding-004"]
     assert vecs == [[0.1, 0.2], [0.1, 0.2]]
 
 
-def test_get_settings_normalizes_legacy_gemini_model_names(monkeypatch):
-    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash")
-    assert get_settings().gemini_model == "gemini-2.5-flash"
-
+def test_get_settings_normalizes_deprecated_gemini_model_names(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
-    assert get_settings().gemini_model == "gemini-2.5-flash"
+    assert get_settings().gemini_model == "gemini-3.5-flash-lite"
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    assert get_settings().gemini_model == "gemini-3.8-flash"
