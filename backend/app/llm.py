@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import math
 import re
 import time
 from typing import Protocol, TypeVar
@@ -62,6 +64,43 @@ def _is_model_not_found_error(exc: Exception) -> bool:
     return "404" in msg or "not_found" in msg or "no longer available" in msg
 
 
+_LOCAL_TOKEN_RE = re.compile(r"[\w\u0980-\u09FF]+", re.UNICODE)
+
+
+def local_hash_embed(texts: list[str], dimensions: int = 768) -> list[list[float]]:
+    """Deterministic English+Bangla L2-normalized signed feature-hashing embeddings.
+
+    Used automatically as a zero-quota fallback when Gemini embedding hits 429 rate/daily
+    limits so SOP uploads and retrieval stay fast and never fail on free-tier quotas.
+    """
+    vectors: list[list[float]] = []
+    for text in texts:
+        vec = [0.0] * dimensions
+        tokens = _LOCAL_TOKEN_RE.findall((text or "").lower())
+        if not tokens:
+            vectors.append(vec)
+            continue
+
+        def _add(feat: str, weight: float) -> None:
+            digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+            h = int.from_bytes(digest, "little")
+            idx = h % dimensions
+            sign = 1.0 if ((h >> 63) & 1) == 0 else -1.0
+            vec[idx] += sign * weight
+
+        for tok in tokens:
+            _add("w:" + tok, 1.0)
+            if len(tok) >= 5:
+                for i in range(len(tok) - 3):
+                    _add("c:" + tok[i : i + 4], 0.35)
+        for i in range(len(tokens) - 1):
+            _add("b:" + tokens[i] + "_" + tokens[i + 1], 0.7)
+
+        norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+        vectors.append([v / norm for v in vec])
+    return vectors
+
+
 def _format_auth_or_permission_error(exc: Exception) -> str | None:
     msg = str(exc).lower()
     if "consumer_suspended" in msg or "has been suspended" in msg:
@@ -106,6 +145,7 @@ class GeminiClient:
         self.model_name = model
         self._embedding_model = embedding_model
         self._embedding_dimensions = embedding_dimensions
+        self._use_local_embed = False
 
     def _retry(self, fn, what: str, fast_fail_on_not_found: bool = False):
         last_exc: Exception | None = None
@@ -222,6 +262,9 @@ class GeminiClient:
         return list(dict.fromkeys(m for m in (self._embedding_model, *self.EMBEDDING_FALLBACKS) if m))
 
     def embed(self, texts: list[str], task: EmbeddingTask) -> list[list[float]]:
+        if self._use_local_embed:
+            return local_hash_embed(texts, self._embedding_dimensions)
+
         types = self._genai_types
         vectors: list[list[float]] = []
         candidate_models = self._embedding_candidate_models()
@@ -239,16 +282,23 @@ class GeminiClient:
             result = None
 
             for model in models_to_try:
-                def call(batch=batch, config=config, model=model):
-                    return self._client.models.embed_content(model=model, contents=batch, config=config)
-
                 try:
-                    result = self._retry(call, "embedding", fast_fail_on_not_found=True)
+                    result = self._client.models.embed_content(model=model, contents=batch, config=config)
                     active_model = model
                     break
-                except LLMError:
-                    raise
                 except Exception as exc:
+                    auth_msg = _format_auth_or_permission_error(exc)
+                    if auth_msg is not None:
+                        logger.warning("Gemini embedding failed with auth/permission error (no retry): %s", exc)
+                        raise LLMError(auth_msg) from exc
+                    if _is_rate_limit_error(exc):
+                        logger.warning(
+                            "Gemini embedding hit quota/rate limit (%s); switching to local %d-dim hashed embeddings for fast zero-quota indexing.",
+                            exc,
+                            self._embedding_dimensions,
+                        )
+                        self._use_local_embed = True
+                        return local_hash_embed(texts, self._embedding_dimensions)
                     last_exc = exc
                     if _is_model_not_found_error(exc):
                         logger.warning("Gemini embedding model %s not found; trying next fallback", model)

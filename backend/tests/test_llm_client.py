@@ -128,3 +128,26 @@ def test_get_settings_normalizes_deprecated_gemini_model_names(monkeypatch):
 
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
     assert get_settings().gemini_model == "gemini-3.8-flash"
+
+
+def test_embed_falls_back_to_local_hash_on_daily_quota_429():
+    calls = {"embed": 0}
+
+    class _MockModels:
+        def embed_content(self, **kwargs):
+            calls["embed"] += 1
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: EmbedContentRequestsPerDayPerProjectPerModel-FreeTier exceeded")
+
+    client = _make_client_with_models(_MockModels())
+    docs = client.embed(["VAT return filing deadline Mushak-6.3", "maternity leave 120 days"], "RETRIEVAL_DOCUMENT")
+    assert calls["embed"] == 1
+    assert client._use_local_embed is True
+    assert len(docs) == 2 and len(docs[0]) == 768
+
+    # Subsequent query uses the same local deterministic vector space with zero API calls
+    q = client.embed(["VAT return filing deadline"], "RETRIEVAL_QUERY")[0]
+    assert calls["embed"] == 1
+    cos_vat = sum(a * b for a, b in zip(q, docs[0]))
+    cos_mat = sum(a * b for a, b in zip(q, docs[1]))
+    assert cos_vat > cos_mat
+
