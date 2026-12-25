@@ -511,7 +511,7 @@ def create_app(
         if company is None:
             raise NotFoundError("Company profile not found in your workspace.")
         llm_client = svc.require_llm()
-        chunks = chunk_text(text)
+        chunks = chunk_text(text, coalesce_for_embedding=True)
         embeddings = llm_client.embed([f"{c.section}\n{c.text}" for c in chunks], "RETRIEVAL_DOCUMENT")
         doc_id = new_id()
         svc.store.add_document(doc_id, chunks, embeddings)

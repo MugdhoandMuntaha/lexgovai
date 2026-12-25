@@ -94,7 +94,7 @@ def run_pipeline(
         # re-chunk & index into local ChromaDB transparently and re-query once.
         if not retrieved and (document.get("text") or "").strip():
             try:
-                doc_chunks = chunk_text(document["text"])
+                doc_chunks = chunk_text(document["text"], coalesce_for_embedding=True)
                 if doc_chunks and svc.llm is not None:
                     doc_embs = svc.llm.embed([c.text for c in doc_chunks], "RETRIEVAL_DOCUMENT")
                     svc.store.add_document(document["id"], doc_chunks, doc_embs)

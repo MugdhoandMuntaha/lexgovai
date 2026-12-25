@@ -88,7 +88,7 @@ def _format_auth_or_permission_error(exc: Exception) -> str | None:
 class GeminiClient:
     """Thin wrapper around the google-genai SDK with structured output and simple retries."""
 
-    _EMBED_BATCH = 50
+    _EMBED_BATCH = 100
     _ATTEMPTS = 3
     _RATE_LIMIT_ATTEMPTS = 6
 
