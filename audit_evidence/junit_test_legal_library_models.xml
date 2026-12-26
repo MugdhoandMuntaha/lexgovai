@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="2.317" timestamp="2026-12-26T10:48:10.866169+06:00" hostname="SARKAR"><testcase classname="tests.test_legal_library_models" name="test_legal_library_crud_and_fts_search" time="2.059"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x0000020DD458A510&gt;.get_schema_version">tests\test_legal_library_models.py:13: in test_legal_library_crud_and_fts_search
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x0000020DD458A510&gt;.get_schema_version</failure></testcase></testsuite></testsuites>

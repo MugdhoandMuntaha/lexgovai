@@ -1,0 +1,341 @@
+{
+  "total": 28,
+  "passed": 25,
+  "failed": 3,
+  "checks": [
+    {
+      "name": "Tenant A signup",
+      "method": "POST",
+      "path": "/api/auth/signup",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Tenant B signup",
+      "method": "POST",
+      "path": "/api/auth/signup",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Current user",
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Company profiles",
+      "method": "GET",
+      "path": "/api/company-profiles",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Documents list",
+      "method": "GET",
+      "path": "/api/documents",
+      "status": 404,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "FAIL",
+      "detail": "{\"detail\":\"Not Found\"}"
+    },
+    {
+      "name": "Regulations current",
+      "method": "GET",
+      "path": "/api/regulations/current",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Monitoring sources",
+      "method": "GET",
+      "path": "/api/monitoring/sources",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Monitoring connectors",
+      "method": "GET",
+      "path": "/api/monitoring/connectors",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Monitoring acquired docs",
+      "method": "GET",
+      "path": "/api/monitoring/acquired-documents",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Monitoring provisions",
+      "method": "GET",
+      "path": "/api/monitoring/provisions",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Monitoring status",
+      "method": "GET",
+      "path": "/api/monitoring/status",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Alerts list",
+      "method": "GET",
+      "path": "/api/alerts",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Alerts channels",
+      "method": "GET",
+      "path": "/api/alerts/channels",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Email status",
+      "method": "GET",
+      "path": "/api/alerts/email/status",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Email history",
+      "method": "GET",
+      "path": "/api/alerts/email/history",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Email recipients",
+      "method": "GET",
+      "path": "/api/alerts/recipients",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Notifications list",
+      "method": "GET",
+      "path": "/api/notifications",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "News feed",
+      "method": "GET",
+      "path": "/api/news",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Laws library",
+      "method": "GET",
+      "path": "/api/laws",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Plans list",
+      "method": "GET",
+      "path": "/api/plans",
+      "status": 200,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Team members",
+      "method": "GET",
+      "path": "/api/team",
+      "status": 404,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "FAIL",
+      "detail": "{\"detail\":\"Not Found\"}"
+    },
+    {
+      "name": "API keys list",
+      "method": "GET",
+      "path": "/api/api-keys",
+      "status": 404,
+      "expected": [
+        200,
+        403
+      ],
+      "result": "FAIL",
+      "detail": "{\"detail\":\"Not Found\"}"
+    },
+    {
+      "name": "Create company profile A",
+      "method": "POST",
+      "path": "/api/company-profile",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "IDOR block: B reading A company profile",
+      "method": "GET",
+      "path": "/api/company-profiles/648f0ace8cb347aa8c22735e57bf13c9",
+      "status": 404,
+      "expected": [
+        403,
+        404
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "IDOR block: B uploading to A company",
+      "method": "POST",
+      "path": "/api/documents/upload (cross-tenant)",
+      "status": 403,
+      "expected": [
+        403,
+        404
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Validation: empty company_name",
+      "method": "POST",
+      "path": "/api/company-profile (invalid)",
+      "status": 422,
+      "expected": [
+        400,
+        422
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Not found: missing action plan",
+      "method": "GET",
+      "path": "/api/action-plans/nonexistent_id_12345",
+      "status": 404,
+      "expected": [
+        404
+      ],
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "RBAC block: non-admin accessing admin route",
+      "method": "GET",
+      "path": "/api/admin/laws/review-queue",
+      "status": 403,
+      "expected": [
+        403
+      ],
+      "result": "PASS",
+      "detail": ""
+    }
+  ]
+}

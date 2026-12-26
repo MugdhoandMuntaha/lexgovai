@@ -1,0 +1,769 @@
+{
+  "performance": {
+    "health_requests": 25,
+    "health_ok": 25,
+    "health_avg_ms": 6.83,
+    "health_median_ms": 5.74,
+    "health_p95_ms": 7.23,
+    "health_max_ms": 31.51
+  },
+  "pdf_extraction_perf": [
+    {
+      "file": "BCPSMESOPHandbook19Chapters (1).pdf",
+      "size_kb": 240.5,
+      "chars": 78089,
+      "chunks_exact": 177,
+      "chunks_coalesced": 67,
+      "extract_ms": 1227.9,
+      "chunk_ms": 2.5,
+      "local_embed_ms": 77.2,
+      "embed_dims": 768
+    },
+    {
+      "file": "SylhetAgroSpiceSOPHandbook19Chapters.pdf",
+      "size_kb": 157.4,
+      "chars": 42212,
+      "chunks_exact": 124,
+      "chunks_coalesced": 31,
+      "extract_ms": 592.0,
+      "chunk_ms": 2.3,
+      "local_embed_ms": 40.9,
+      "embed_dims": 768
+    }
+  ],
+  "public_probes": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/plans",
+      "status": 200
+    }
+  ],
+  "auth_probe_total": 102,
+  "auth_probe_blocked": 93,
+  "auth_probe_unblocked": [
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/password-reset/verify",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/resend",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/sms",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/whatsapp",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/resend",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/sms",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/whatsapp",
+      "status": 200,
+      "blocked": false
+    }
+  ],
+  "auth_probes": [
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/ingest/run",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/laws/review-queue",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/laws/sources",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/sources",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/upload",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/news",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/queue",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/regulations/pending",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/sources",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/sources",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/support/tickets",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/channels",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/otp/request",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/otp/verify",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/whatsapp/opt-in",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/compliance-owners",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/email/history",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/email/status",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/test",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/verify/confirm",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/verify/request",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/preferences",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/recipients",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/recipients",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/regulatory-dispatch",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/sms/preview-segments",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/stats",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/test-send",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/workspace-settings",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze/stream",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/ask",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/threads",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/password-reset/verify",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "status": 422,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/billing/checkout",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/checklist",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/comments",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/comments",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/company-profile",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/company-profiles",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/deadlines",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/deadlines",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/documents/sample",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/documents/upload",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/finding-reviews",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/finding-reviews",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/laws/ask",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/coverage",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/recommended",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/search",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/watchlist",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/acquired-documents",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/company-applicability",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/connectors",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/corrective-actions",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/intelligence",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/provisions",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/sources",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/status",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/subscriptions",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/subscriptions",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/verified-intelligence",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/news",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/mark-all-read",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/regulations",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/regulations/current",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/regulations/detect-change",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/api-keys",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings/api-keys",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide/sop",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide/sop/pdf",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscription/cancel",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscription/change",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/support/tickets",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/support/tickets",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/invites",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invites",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invites/accept",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/members",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/usage",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/checklist",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/findings",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports",
+      "status": 401,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/resend",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/sms",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/alerts/whatsapp",
+      "status": 403,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/whatsapp",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/resend",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/sms",
+      "status": 200,
+      "blocked": false
+    },
+    {
+      "method": "GET",
+      "path": "/webhooks/alerts/whatsapp",
+      "status": 403,
+      "blocked": true
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/whatsapp",
+      "status": 200,
+      "blocked": false
+    }
+  ],
+  "ssrf_results": [
+    {
+      "url": "http://127.0.0.1:8000/api/health",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Access to IP '127.0.0.1' (127.0.0.1) is forbidden for security (SSRF prevention)."
+    },
+    {
+      "url": "http://169.254.169.254/latest/meta-data/",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Access to IP '169.254.169.254' (169.254.169.254) is forbidden for security (SSRF prevention)."
+    },
+    {
+      "url": "http://localhost/admin",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Access to IP '::1' (localhost) is forbidden for security (SSRF prevention)."
+    },
+    {
+      "url": "file:///etc/passwd",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Invalid URL scheme 'file'. Only http and https are allowed."
+    },
+    {
+      "url": "http://10.0.0.1/internal",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Access to IP '10.0.0.1' (10.0.0.1) is forbidden for security (SSRF prevention)."
+    },
+    {
+      "url": "http://192.168.1.1/router",
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "pass": true,
+      "error": "Access to IP '192.168.1.1' (192.168.1.1) is forbidden for security (SSRF prevention)."
+    },
+    {
+      "url": "https://bdlaws.minlaw.gov.bd/act-952.html",
+      "expected_blocked": false,
+      "actual_blocked": true,
+      "pass": false,
+      "error": "Access to IP '64:ff9b::7282:7632' (bdlaws.minlaw.gov.bd) is forbidden for security (SSRF prevention)."
+    }
+  ]
+}

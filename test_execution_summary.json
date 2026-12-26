@@ -1,0 +1,157 @@
+{
+  "report_date": "2026-12-26T05:08:16.376640+00:00",
+  "git_commit": "0b50c9f",
+  "runtime": {
+    "python": "3.14.2",
+    "node": "v24.13.0",
+    "npm": "11.6.2"
+  },
+  "openapi_paths": 150,
+  "openapi_operations": 171,
+  "pytest_junit_files_completed": [
+    {
+      "file": "test_gov_connectors.py",
+      "passed": 8,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_impact_center.py",
+      "passed": 11,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_legal_integrity.py",
+      "passed": 12,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_legal_library_models.py",
+      "passed": 0,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_legal_library_pipeline.py",
+      "passed": 5,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_llm_client.py",
+      "passed": 6,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_phase14_verified_intelligence.py",
+      "passed": 0,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_real_doc_intelligence.py",
+      "passed": 3,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_source_monitoring.py",
+      "passed": 15,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "test_subscription_persistence.py",
+      "passed": 2,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "pytest_counts": {
+    "passed": 62,
+    "failed": 3,
+    "errors": 0,
+    "skipped": 0
+  },
+  "authenticated_api_e2e": {
+    "passed": 25,
+    "total": 28
+  },
+  "overall_test_case_counts": {
+    "FAIL": 4,
+    "PASS": 117,
+    "NOT TESTED": 3,
+    "BLOCKED": 12
+  },
+  "executed_pass_rate_pct": 96.69,
+  "database_integrity": {
+    "schema_version_max": 14,
+    "total_tables": 71,
+    "integrity_check": "ok",
+    "fk_violations": 0,
+    "sha256_disk_check": {
+      "checked": 17,
+      "missing": 0,
+      "hash_match": 17,
+      "hash_mismatch": 0
+    },
+    "orphans": {
+      "provisions": 0,
+      "versions": 0,
+      "pages": 0
+    },
+    "duplicate_sha256_docs": 0
+  },
+  "performance": {
+    "health_requests": 25,
+    "health_ok": 25,
+    "health_avg_ms": 6.83,
+    "health_median_ms": 5.74,
+    "health_p95_ms": 7.23,
+    "health_max_ms": 31.51
+  },
+  "pdf_extraction_perf": [
+    {
+      "file": "BCPSMESOPHandbook19Chapters (1).pdf",
+      "size_kb": 240.5,
+      "chars": 78089,
+      "chunks_exact": 177,
+      "chunks_coalesced": 67,
+      "extract_ms": 1227.9,
+      "chunk_ms": 2.5,
+      "local_embed_ms": 77.2,
+      "embed_dims": 768
+    },
+    {
+      "file": "SylhetAgroSpiceSOPHandbook19Chapters.pdf",
+      "size_kb": 157.4,
+      "chars": 42212,
+      "chunks_exact": 124,
+      "chunks_coalesced": 31,
+      "extract_ms": 592.0,
+      "chunk_ms": 2.3,
+      "local_embed_ms": 40.9,
+      "embed_dims": 768
+    }
+  ],
+  "resend_status": {
+    "configured": true,
+    "domains_http": 200,
+    "verified_domains_count": 0,
+    "total_domains": 0,
+    "sender_mode": "sandbox_only"
+  }
+}

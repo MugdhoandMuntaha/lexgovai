@@ -1,0 +1,172 @@
+method,path,tags,summary,auth_probe_status,result,notes
+GET,/api/action-plans/{plan_id},,Get Action Plan,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/action-plans/{plan_id}/report,,Download Report,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/laws/ingest/run,admin,Admin Trigger Law Ingest Run,401,PASS,Unauthenticated access blocked
+GET,/api/admin/laws/review-queue,admin,Admin List Law Review Queue,401,PASS,Unauthenticated access blocked
+GET,/api/admin/laws/sources,admin,Admin List Law Sources,401,PASS,Unauthenticated access blocked
+POST,/api/admin/laws/sources,admin,Admin Create Law Source,401,PASS,Unauthenticated access blocked
+PATCH,/api/admin/laws/sources/{source_id},admin,Admin Update Law Source,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/laws/upload,admin,Admin Upload Law Document,401,PASS,Unauthenticated access blocked
+PATCH,/api/admin/laws/{law_id},admin,Admin Edit Law Metadata,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/laws/{law_id}/approve,admin,Admin Approve Law,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/laws/{law_id}/reject,admin,Admin Reject Law,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/news,admin,Admin Create News,401,PASS,Unauthenticated access blocked
+GET,/api/admin/queue,admin,Get Admin Queue,401,PASS,Unauthenticated access blocked
+GET,/api/admin/regulations/pending,admin,Get Pending Regulations,401,PASS,Unauthenticated access blocked
+POST,/api/admin/regulations/versions/{version_id}/publish,admin,Admin Publish Version,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/regulations/versions/{version_id}/reject,admin,Admin Reject Version,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/admin/sources,admin,Admin List Sources,401,PASS,Unauthenticated access blocked
+POST,/api/admin/sources,admin,Admin Create Source,401,PASS,Unauthenticated access blocked
+POST,/api/admin/sources/{source_id}/crawl,admin,Admin Trigger Source Crawl,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/sources/{source_id}/poll,admin,Admin Trigger Source Poll,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/admin/support/tickets,admin,Admin List Tickets,401,PASS,Unauthenticated access blocked
+PATCH,/api/admin/support/tickets/{ticket_id},admin,Admin Update Ticket,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/admin/users,admin,Admin List Users,401,PASS,Unauthenticated access blocked
+POST,/api/admin/users,admin,Admin Create User,401,PASS,Unauthenticated access blocked
+DELETE,/api/admin/users/{user_id},admin,Admin Delete User,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+PATCH,/api/admin/users/{user_id},admin,Admin Update User,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/admin/users/{user_id}/reset-password,admin,Admin Reset User Password,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/alerts,alerts,List Alerts,401,PASS,Unauthenticated access blocked
+GET,/api/alerts/channels,alerts,Get User Channels,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/channels/otp/request,alerts,Request Phone Otp,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/channels/otp/verify,alerts,Verify Phone Otp,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/channels/whatsapp/opt-in,alerts,Opt In Whatsapp,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/channels/{channel}/opt-out,alerts,Opt Out Channel,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/alerts/channels/{channel}/re-opt-in,alerts,Re Opt In Channel,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/alerts/compliance-owners,alerts,List Compliance Owners,401,PASS,Unauthenticated access blocked
+PUT,/api/alerts/compliance-owners,alerts,Set Compliance Owner,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+DELETE,/api/alerts/compliance-owners/{domain_tag},alerts,Delete Compliance Owner,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/alerts/email/history,alerts,Get Email Notification History,401,PASS,Unauthenticated access blocked
+GET,/api/alerts/email/status,alerts,Get Email Notification Status,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/email/test,alerts,Send Test Email,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/email/verify/confirm,alerts,Confirm Email Verification,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/email/verify/request,alerts,Request Email Verification,401,PASS,Unauthenticated access blocked
+GET,/api/alerts/preferences,alerts,Get User Preferences,401,PASS,Unauthenticated access blocked
+PUT,/api/alerts/preferences,alerts,Update User Preferences,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/alerts/recipients,alerts,List Workspace Recipients,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/recipients,alerts,Create Workspace Recipient,401,PASS,Unauthenticated access blocked
+DELETE,/api/alerts/recipients/{recipient_id},alerts,Delete Workspace Recipient,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+PUT,/api/alerts/recipients/{recipient_id},alerts,Update Workspace Recipient,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/alerts/recipients/{recipient_id}/verify/confirm,alerts,Confirm Workspace Recipient Verification Ep,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/alerts/recipients/{recipient_id}/verify/request,alerts,Request Workspace Recipient Verification Ep,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/alerts/regulatory-dispatch,alerts,Trigger Regulatory Intelligence Email,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/sms/preview-segments,alerts,Preview Sms Segments,401,PASS,Unauthenticated access blocked
+GET,/api/alerts/stats,alerts,Get Delivery Stats,401,PASS,Unauthenticated access blocked
+POST,/api/alerts/test-send,alerts,Test Send Alert,401,PASS,Unauthenticated access blocked
+GET,/api/alerts/workspace-settings,alerts,Get Workspace Alert Settings,401,PASS,Unauthenticated access blocked
+PUT,/api/alerts/workspace-settings,alerts,Update Workspace Alert Settings,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/alerts/{alert_id}/ack,alerts,Acknowledge Alert,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/alerts/{alert_id}/deliveries,alerts,Get Alert Deliveries,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/analyses/{plan_id},,Get Action Plan,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/analyze,,Analyze,401,PASS,Unauthenticated access blocked
+POST,/api/analyze/stream,,Analyze Stream,401,PASS,Unauthenticated access blocked
+POST,/api/assistant/ask,,Assistant Ask,401,PASS,Unauthenticated access blocked
+GET,/api/assistant/threads,,Get Assistant Threads,401,PASS,Unauthenticated access blocked
+DELETE,/api/assistant/threads/{thread_id},,Delete Assistant Thread,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/assistant/threads/{thread_id}/messages,,Get Assistant Thread Messages,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/auth/change-password,,Change Password,401,PASS,Public auth validation probe
+POST,/api/auth/forgot-password,,Forgot Password,422,PASS,Public auth validation probe
+POST,/api/auth/login,,Login,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/auth/logout,,Logout,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/auth/password-reset/verify,,Verify Password Reset,422,PASS,Public auth validation probe
+POST,/api/auth/reset-password,,Reset Password,422,PASS,Public auth validation probe
+POST,/api/auth/signup,,Signup,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/billing/checkout,,Create Checkout,401,PASS,Unauthenticated access blocked
+POST,/api/billing/webhook,,Billing Webhook,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/checklist,,Get Checklist,401,PASS,Unauthenticated access blocked
+PATCH,/api/checklist/{item_id},,Update Checklist Item,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/comments,,Get Comments,401,PASS,Unauthenticated access blocked
+POST,/api/comments,,Create Comment,401,PASS,Unauthenticated access blocked
+POST,/api/company-profile,,Create Company Profile,401,PASS,Unauthenticated access blocked
+GET,/api/company-profiles,,List Company Profiles,401,PASS,Unauthenticated access blocked
+GET,/api/deadlines,,Get Deadlines,401,PASS,Unauthenticated access blocked
+POST,/api/deadlines,,Create Deadline,401,PASS,Unauthenticated access blocked
+DELETE,/api/deadlines/{deadline_id},,Delete Deadline,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+PATCH,/api/deadlines/{deadline_id},,Update Deadline,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/documents/sample,,Upload Sample Document,401,PASS,Unauthenticated access blocked
+POST,/api/documents/upload,,Upload Document,401,PASS,Unauthenticated access blocked
+GET,/api/documents/{document_id}/pdf,,Download Document Pdf,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/finding-reviews,,Get Finding Reviews,401,PASS,Unauthenticated access blocked
+POST,/api/finding-reviews,,Submit Finding Review,401,PASS,Unauthenticated access blocked
+GET,/api/health,,Health,200,PASS,Public endpoint probe
+GET,/api/laws,,List Legal Library Laws,401,PASS,Unauthenticated access blocked
+POST,/api/laws/ask,,Ask Law,401,PASS,Unauthenticated access blocked
+GET,/api/laws/coverage,,Get Legal Library Coverage,401,PASS,Unauthenticated access blocked
+GET,/api/laws/recommended,,Get Recommended Laws,401,PASS,Unauthenticated access blocked
+GET,/api/laws/search,,Search Legal Library,401,PASS,Unauthenticated access blocked
+GET,/api/laws/watchlist,,Get Law Watchlist,401,PASS,Unauthenticated access blocked
+GET,/api/laws/{law_id},,Get Law Details,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/laws/{law_id}/analyze,,Analyze Law Against Sop,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/laws/{law_id}/diff,,Get Law Version Diff,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/laws/{law_id}/sections,,Get Law Sections,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/laws/{law_id}/sections/{section_id},,Get Law Section By Id,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/laws/{law_id}/versions,,Get Law Versions,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+DELETE,/api/laws/{law_id}/watch,,Unwatch Law,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/laws/{law_id}/watch,,Watch Law,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/me,,Get Me,401,PASS,Unauthenticated access blocked
+GET,/api/monitoring/acquired-documents,,List Acquired Documents Endpoint,401,PASS,Unauthenticated access blocked
+GET,/api/monitoring/acquired-documents/{doc_id},,Get Acquired Document Detail Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/monitoring/acquired-documents/{doc_id}/extract,,Extract Acquired Document Provisions Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/acquired-documents/{doc_id}/file,,Download Acquired Document File,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/company-applicability,,Get Company Applicability Endpoint,401,PASS,Unauthenticated access blocked
+PUT,/api/monitoring/company-applicability/{company_id},,Update Company Applicability Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/connectors,,List Gov Connectors Endpoint,401,PASS,Unauthenticated access blocked
+POST,/api/monitoring/connectors/{connector_id}/sync,,Sync Gov Connector Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/corrective-actions,,List Verified Corrective Actions Endpoint,401,PASS,Unauthenticated access blocked
+PATCH,/api/monitoring/corrective-actions/{action_id},,Update Verified Corrective Action Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/intelligence,,Get Monitoring Intelligence,401,PASS,Unauthenticated access blocked
+GET,/api/monitoring/intelligence/{source_id},,Get Monitoring Intelligence Detail,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/monitoring/intelligence/{source_id}/review,,Submit Monitoring Review,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/provisions,,List Extracted Provisions Endpoint,401,PASS,Unauthenticated access blocked
+GET,/api/monitoring/provisions/{provision_id},,Get Extracted Provision Detail Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+PATCH,/api/monitoring/provisions/{provision_id}/amendment,,Update Provision Amendment Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/monitoring/provisions/{provision_id}/evidence,,Record Compliance Evidence Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/monitoring/provisions/{provision_id}/review,,Review Extracted Provision Endpoint,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/sources,,Get Monitoring Sources,401,PASS,Unauthenticated access blocked
+POST,/api/monitoring/sources/{source_id}/crawl,,Trigger Source Crawl,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/status,,Get Monitoring Status,401,PASS,Unauthenticated access blocked
+GET,/api/monitoring/subscriptions,,Get Monitoring Subscriptions,401,PASS,Unauthenticated access blocked
+POST,/api/monitoring/subscriptions,,Create Monitoring Subscription,401,PASS,Unauthenticated access blocked
+DELETE,/api/monitoring/subscriptions/{regulation_id},,Delete Monitoring Subscription,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/monitoring/verified-intelligence,,Get Verified Intelligence Endpoint,401,PASS,Unauthenticated access blocked
+GET,/api/news,,Get News,401,PASS,Unauthenticated access blocked
+GET,/api/notifications,,Get Notifications,401,PASS,Unauthenticated access blocked
+POST,/api/notifications/mark-all-read,,Mark All Notifications Read,401,PASS,Unauthenticated access blocked
+PATCH,/api/notifications/{notification_id}/read,,Mark Notification Read,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/plans,,Get Plans,200,PASS,Public endpoint probe
+GET,/api/regulations,,List Regulations Catalog,401,PASS,Unauthenticated access blocked
+GET,/api/regulations/current,,Current Regulation,401,PASS,Unauthenticated access blocked
+POST,/api/regulations/detect-change,,Detect Regulation Change,401,PASS,Unauthenticated access blocked
+GET,/api/regulations/{regulation_id},,Get Regulation Detail,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/regulations/{regulation_id}/detect-change,,Detect Specific Regulation Change,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/settings/api-keys,,List Settings Api Keys,401,PASS,Unauthenticated access blocked
+POST,/api/settings/api-keys,,Create Settings Api Key,401,PASS,Unauthenticated access blocked
+DELETE,/api/settings/api-keys/{key_id},,Revoke Settings Api Key,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/api/starter-guide,,Starter Guide,401,PASS,Unauthenticated access blocked
+POST,/api/starter-guide/sop,,Starter Sop,401,PASS,Unauthenticated access blocked
+POST,/api/starter-guide/sop/pdf,,Download Starter Sop Pdf,401,PASS,Unauthenticated access blocked
+POST,/api/subscription/cancel,,Cancel Subscription,401,PASS,Unauthenticated access blocked
+POST,/api/subscription/change,,Change Subscription,401,PASS,Unauthenticated access blocked
+GET,/api/support/tickets,,List Support Tickets Endpoint,401,PASS,Unauthenticated access blocked
+POST,/api/support/tickets,,Create Support Ticket Endpoint,401,PASS,Unauthenticated access blocked
+GET,/api/team/invites,,List Team Invites,401,PASS,Unauthenticated access blocked
+POST,/api/team/invites,,Create Team Invite,401,PASS,Unauthenticated access blocked
+POST,/api/team/invites/accept,,Accept Team Invite,401,PASS,Unauthenticated access blocked
+DELETE,/api/team/invites/{invite_id},,Revoke Team Invite,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/team/members,,List Team Members,401,PASS,Unauthenticated access blocked
+DELETE,/api/team/members/{target_user_id},,Remove Team Member,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+PATCH,/api/team/members/{target_user_id},,Update Team Member Role,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+GET,/api/usage,,Get Usage,401,PASS,Unauthenticated access blocked
+GET,/api/v1/alerts,API v1 (Integrations),Get V1 Alerts,401,PASS,Unauthenticated access blocked
+GET,/api/v1/checklist,API v1 (Integrations),Get V1 Checklist,401,PASS,Unauthenticated access blocked
+GET,/api/v1/findings,API v1 (Integrations),Get V1 Findings,401,PASS,Unauthenticated access blocked
+GET,/api/v1/reports,API v1 (Integrations),Get V1 Reports,401,PASS,Unauthenticated access blocked
+POST,/api/webhooks/alerts/resend,alert-webhooks,Resend Delivery Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature
+POST,/api/webhooks/alerts/sms,alert-webhooks,Sms Dlr Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature
+GET,/api/webhooks/alerts/whatsapp,alert-webhooks,Whatsapp Verify Webhook,403,PARTIAL,Accepted unsigned POST empty JSON (HTTP 403) - verify webhook HMAC signature
+POST,/api/webhooks/alerts/whatsapp,alert-webhooks,Whatsapp Status Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature
+GET,/l/{code},alert-webhooks,Resolve Short Link,,NOT TESTED,Parameterized/body endpoint not invoked in static sweep
+POST,/webhooks/alerts/resend,alert-webhooks,Resend Delivery Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature
+POST,/webhooks/alerts/sms,alert-webhooks,Sms Dlr Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature
+GET,/webhooks/alerts/whatsapp,alert-webhooks,Whatsapp Verify Webhook,403,PARTIAL,Accepted unsigned POST empty JSON (HTTP 403) - verify webhook HMAC signature
+POST,/webhooks/alerts/whatsapp,alert-webhooks,Whatsapp Status Webhook,200,PARTIAL,Accepted unsigned POST empty JSON (HTTP 200) - verify webhook HMAC signature

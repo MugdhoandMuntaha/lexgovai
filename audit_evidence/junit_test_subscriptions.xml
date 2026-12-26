@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="15" time="51.511" timestamp="2026-12-26T11:20:38.632937+06:00" hostname="SARKAR"><testcase classname="tests.test_subscriptions" name="test_catalog_golden_drift" time="0.002" /><testcase classname="tests.test_subscriptions" name="test_capability_matrix_enforcement[free-False]" time="8.083" /><testcase classname="tests.test_subscriptions" name="test_capability_matrix_enforcement[starter-True]" time="6.108" /><testcase classname="tests.test_subscriptions" name="test_capability_matrix_enforcement[growth-True]" time="8.466" /><testcase classname="tests.test_subscriptions" name="test_capability_matrix_enforcement[professional-True]" time="5.023" /><testcase classname="tests.test_subscriptions" name="test_quota_exhaustion_returns_429" time="4.934" /><testcase classname="tests.test_subscriptions" name="test_concurrency_quota_safety" time="3.599" /><testcase classname="tests.test_subscriptions" name="test_idor_cross_workspace_isolation" time="3.278" /><testcase classname="tests.test_subscriptions" name="test_retention_and_purge" time="2.125" /><testcase classname="tests.test_subscriptions" name="test_migration_v1_to_v2" time="0.893"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BCE350&gt;.get_schema_version">tests\test_subscriptions.py:426: in test_migration_v1_to_v2
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BCE350&gt;.get_schema_version</failure></testcase><testcase classname="tests.test_subscriptions" name="test_migration_v2_to_v3_seeds_regulations_and_preserves_data" time="1.421"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BCE650&gt;.get_schema_version">tests\test_subscriptions.py:456: in test_migration_v2_to_v3_seeds_regulations_and_preserves_data
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BCE650&gt;.get_schema_version</failure></testcase><testcase classname="tests.test_subscriptions" name="test_migration_v3_to_v4_adds_supabase_and_ocr_columns" time="1.524"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BEEA80&gt;.get_schema_version">tests\test_subscriptions.py:488: in test_migration_v3_to_v4_adds_supabase_and_ocr_columns
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BEEA80&gt;.get_schema_version</failure></testcase><testcase classname="tests.test_subscriptions" name="test_migration_v4_to_v5_adds_legal_library_tables_and_fts" time="1.664"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BEE300&gt;.get_schema_version">tests\test_subscriptions.py:521: in test_migration_v4_to_v5_adds_legal_library_tables_and_fts
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A3BEE300&gt;.get_schema_version</failure></testcase><testcase classname="tests.test_subscriptions" name="test_migration_v6_to_v7_adds_alert_center_tables" time="1.888"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A6D49D30&gt;.get_schema_version">tests\test_subscriptions.py:543: in test_migration_v6_to_v7_adds_alert_center_tables
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A6D49D30&gt;.get_schema_version</failure></testcase><testcase classname="tests.test_subscriptions" name="test_migration_v7_to_v8_adds_password_reset_tokens" time="2.004"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x00000249A6D4ACF0&gt;.get_schema_version">tests\test_subscriptions.py:563: in test_migration_v7_to_v8_adds_password_reset_tokens
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x00000249A6D4ACF0&gt;.get_schema_version</failure></testcase></testsuite></testsuites>

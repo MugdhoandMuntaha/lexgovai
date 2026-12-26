@@ -1,0 +1,1450 @@
+{
+  "openapi_paths": 150,
+  "openapi_operations": 171,
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/action-plans/{plan_id}",
+      "tags": [],
+      "summary": "Get Action Plan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/action-plans/{plan_id}/report",
+      "tags": [],
+      "summary": "Download Report"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/ingest/run",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Trigger Law Ingest Run"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/laws/review-queue",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin List Law Review Queue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/laws/sources",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin List Law Sources"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/sources",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Create Law Source"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/laws/sources/{source_id}",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Update Law Source"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/upload",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Upload Law Document"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/laws/{law_id}",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Edit Law Metadata"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/{law_id}/approve",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Approve Law"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/laws/{law_id}/reject",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Reject Law"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/news",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Create News"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/queue",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Get Admin Queue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/regulations/pending",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Get Pending Regulations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/regulations/versions/{version_id}/publish",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Publish Version"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/regulations/versions/{version_id}/reject",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Reject Version"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/sources",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin List Sources"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/sources",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Create Source"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/sources/{source_id}/crawl",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Trigger Source Crawl"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/sources/{source_id}/poll",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Trigger Source Poll"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/support/tickets",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin List Tickets"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/support/tickets/{ticket_id}",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Update Ticket"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin List Users"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Create User"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/users/{user_id}",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Delete User"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/users/{user_id}",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Update User"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/{user_id}/reset-password",
+      "tags": [
+        "admin"
+      ],
+      "summary": "Admin Reset User Password"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "List Alerts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/channels",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get User Channels"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/otp/request",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Request Phone Otp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/otp/verify",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Verify Phone Otp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/whatsapp/opt-in",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Opt In Whatsapp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/{channel}/opt-out",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Opt Out Channel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/channels/{channel}/re-opt-in",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Re Opt In Channel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/compliance-owners",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "List Compliance Owners"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/compliance-owners",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Set Compliance Owner"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/alerts/compliance-owners/{domain_tag}",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Delete Compliance Owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/email/history",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get Email Notification History"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/email/status",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get Email Notification Status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/test",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Send Test Email"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/verify/confirm",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Confirm Email Verification"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/email/verify/request",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Request Email Verification"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/preferences",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get User Preferences"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/preferences",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Update User Preferences"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/recipients",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "List Workspace Recipients"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/recipients",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Create Workspace Recipient"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/alerts/recipients/{recipient_id}",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Delete Workspace Recipient"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/recipients/{recipient_id}",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Update Workspace Recipient"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/recipients/{recipient_id}/verify/confirm",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Confirm Workspace Recipient Verification Ep"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/recipients/{recipient_id}/verify/request",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Request Workspace Recipient Verification Ep"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/regulatory-dispatch",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Trigger Regulatory Intelligence Email"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/sms/preview-segments",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Preview Sms Segments"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/stats",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get Delivery Stats"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/test-send",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Test Send Alert"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/workspace-settings",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get Workspace Alert Settings"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/workspace-settings",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Update Workspace Alert Settings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/{alert_id}/ack",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Acknowledge Alert"
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/{alert_id}/deliveries",
+      "tags": [
+        "alerts"
+      ],
+      "summary": "Get Alert Deliveries"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analyses/{plan_id}",
+      "tags": [],
+      "summary": "Get Action Plan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze",
+      "tags": [],
+      "summary": "Analyze"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze/stream",
+      "tags": [],
+      "summary": "Analyze Stream"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/ask",
+      "tags": [],
+      "summary": "Assistant Ask"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/threads",
+      "tags": [],
+      "summary": "Get Assistant Threads"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/assistant/threads/{thread_id}",
+      "tags": [],
+      "summary": "Delete Assistant Thread"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assistant/threads/{thread_id}/messages",
+      "tags": [],
+      "summary": "Get Assistant Thread Messages"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "tags": [],
+      "summary": "Change Password"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "tags": [],
+      "summary": "Forgot Password"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "tags": [],
+      "summary": "Login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "tags": [],
+      "summary": "Logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/password-reset/verify",
+      "tags": [],
+      "summary": "Verify Password Reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "tags": [],
+      "summary": "Reset Password"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/signup",
+      "tags": [],
+      "summary": "Signup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/billing/checkout",
+      "tags": [],
+      "summary": "Create Checkout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/billing/webhook",
+      "tags": [],
+      "summary": "Billing Webhook"
+    },
+    {
+      "method": "GET",
+      "path": "/api/checklist",
+      "tags": [],
+      "summary": "Get Checklist"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/checklist/{item_id}",
+      "tags": [],
+      "summary": "Update Checklist Item"
+    },
+    {
+      "method": "GET",
+      "path": "/api/comments",
+      "tags": [],
+      "summary": "Get Comments"
+    },
+    {
+      "method": "POST",
+      "path": "/api/comments",
+      "tags": [],
+      "summary": "Create Comment"
+    },
+    {
+      "method": "POST",
+      "path": "/api/company-profile",
+      "tags": [],
+      "summary": "Create Company Profile"
+    },
+    {
+      "method": "GET",
+      "path": "/api/company-profiles",
+      "tags": [],
+      "summary": "List Company Profiles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/deadlines",
+      "tags": [],
+      "summary": "Get Deadlines"
+    },
+    {
+      "method": "POST",
+      "path": "/api/deadlines",
+      "tags": [],
+      "summary": "Create Deadline"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/deadlines/{deadline_id}",
+      "tags": [],
+      "summary": "Delete Deadline"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/deadlines/{deadline_id}",
+      "tags": [],
+      "summary": "Update Deadline"
+    },
+    {
+      "method": "POST",
+      "path": "/api/documents/sample",
+      "tags": [],
+      "summary": "Upload Sample Document"
+    },
+    {
+      "method": "POST",
+      "path": "/api/documents/upload",
+      "tags": [],
+      "summary": "Upload Document"
+    },
+    {
+      "method": "GET",
+      "path": "/api/documents/{document_id}/pdf",
+      "tags": [],
+      "summary": "Download Document Pdf"
+    },
+    {
+      "method": "GET",
+      "path": "/api/finding-reviews",
+      "tags": [],
+      "summary": "Get Finding Reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/finding-reviews",
+      "tags": [],
+      "summary": "Submit Finding Review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "tags": [],
+      "summary": "Health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws",
+      "tags": [],
+      "summary": "List Legal Library Laws"
+    },
+    {
+      "method": "POST",
+      "path": "/api/laws/ask",
+      "tags": [],
+      "summary": "Ask Law"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/coverage",
+      "tags": [],
+      "summary": "Get Legal Library Coverage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/recommended",
+      "tags": [],
+      "summary": "Get Recommended Laws"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/search",
+      "tags": [],
+      "summary": "Search Legal Library"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/watchlist",
+      "tags": [],
+      "summary": "Get Law Watchlist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/{law_id}",
+      "tags": [],
+      "summary": "Get Law Details"
+    },
+    {
+      "method": "POST",
+      "path": "/api/laws/{law_id}/analyze",
+      "tags": [],
+      "summary": "Analyze Law Against Sop"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/{law_id}/diff",
+      "tags": [],
+      "summary": "Get Law Version Diff"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/{law_id}/sections",
+      "tags": [],
+      "summary": "Get Law Sections"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/{law_id}/sections/{section_id}",
+      "tags": [],
+      "summary": "Get Law Section By Id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/laws/{law_id}/versions",
+      "tags": [],
+      "summary": "Get Law Versions"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/laws/{law_id}/watch",
+      "tags": [],
+      "summary": "Unwatch Law"
+    },
+    {
+      "method": "POST",
+      "path": "/api/laws/{law_id}/watch",
+      "tags": [],
+      "summary": "Watch Law"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "tags": [],
+      "summary": "Get Me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/acquired-documents",
+      "tags": [],
+      "summary": "List Acquired Documents Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/acquired-documents/{doc_id}",
+      "tags": [],
+      "summary": "Get Acquired Document Detail Endpoint"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/acquired-documents/{doc_id}/extract",
+      "tags": [],
+      "summary": "Extract Acquired Document Provisions Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/acquired-documents/{doc_id}/file",
+      "tags": [],
+      "summary": "Download Acquired Document File"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/company-applicability",
+      "tags": [],
+      "summary": "Get Company Applicability Endpoint"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/monitoring/company-applicability/{company_id}",
+      "tags": [],
+      "summary": "Update Company Applicability Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/connectors",
+      "tags": [],
+      "summary": "List Gov Connectors Endpoint"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/connectors/{connector_id}/sync",
+      "tags": [],
+      "summary": "Sync Gov Connector Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/corrective-actions",
+      "tags": [],
+      "summary": "List Verified Corrective Actions Endpoint"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/monitoring/corrective-actions/{action_id}",
+      "tags": [],
+      "summary": "Update Verified Corrective Action Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/intelligence",
+      "tags": [],
+      "summary": "Get Monitoring Intelligence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/intelligence/{source_id}",
+      "tags": [],
+      "summary": "Get Monitoring Intelligence Detail"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/intelligence/{source_id}/review",
+      "tags": [],
+      "summary": "Submit Monitoring Review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/provisions",
+      "tags": [],
+      "summary": "List Extracted Provisions Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/provisions/{provision_id}",
+      "tags": [],
+      "summary": "Get Extracted Provision Detail Endpoint"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/monitoring/provisions/{provision_id}/amendment",
+      "tags": [],
+      "summary": "Update Provision Amendment Endpoint"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/provisions/{provision_id}/evidence",
+      "tags": [],
+      "summary": "Record Compliance Evidence Endpoint"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/provisions/{provision_id}/review",
+      "tags": [],
+      "summary": "Review Extracted Provision Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/sources",
+      "tags": [],
+      "summary": "Get Monitoring Sources"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/sources/{source_id}/crawl",
+      "tags": [],
+      "summary": "Trigger Source Crawl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/status",
+      "tags": [],
+      "summary": "Get Monitoring Status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/subscriptions",
+      "tags": [],
+      "summary": "Get Monitoring Subscriptions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/subscriptions",
+      "tags": [],
+      "summary": "Create Monitoring Subscription"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/monitoring/subscriptions/{regulation_id}",
+      "tags": [],
+      "summary": "Delete Monitoring Subscription"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/verified-intelligence",
+      "tags": [],
+      "summary": "Get Verified Intelligence Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/news",
+      "tags": [],
+      "summary": "Get News"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "tags": [],
+      "summary": "Get Notifications"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/mark-all-read",
+      "tags": [],
+      "summary": "Mark All Notifications Read"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/notifications/{notification_id}/read",
+      "tags": [],
+      "summary": "Mark Notification Read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/plans",
+      "tags": [],
+      "summary": "Get Plans"
+    },
+    {
+      "method": "GET",
+      "path": "/api/regulations",
+      "tags": [],
+      "summary": "List Regulations Catalog"
+    },
+    {
+      "method": "GET",
+      "path": "/api/regulations/current",
+      "tags": [],
+      "summary": "Current Regulation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/regulations/detect-change",
+      "tags": [],
+      "summary": "Detect Regulation Change"
+    },
+    {
+      "method": "GET",
+      "path": "/api/regulations/{regulation_id}",
+      "tags": [],
+      "summary": "Get Regulation Detail"
+    },
+    {
+      "method": "POST",
+      "path": "/api/regulations/{regulation_id}/detect-change",
+      "tags": [],
+      "summary": "Detect Specific Regulation Change"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/api-keys",
+      "tags": [],
+      "summary": "List Settings Api Keys"
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings/api-keys",
+      "tags": [],
+      "summary": "Create Settings Api Key"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/settings/api-keys/{key_id}",
+      "tags": [],
+      "summary": "Revoke Settings Api Key"
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide",
+      "tags": [],
+      "summary": "Starter Guide"
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide/sop",
+      "tags": [],
+      "summary": "Starter Sop"
+    },
+    {
+      "method": "POST",
+      "path": "/api/starter-guide/sop/pdf",
+      "tags": [],
+      "summary": "Download Starter Sop Pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscription/cancel",
+      "tags": [],
+      "summary": "Cancel Subscription"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscription/change",
+      "tags": [],
+      "summary": "Change Subscription"
+    },
+    {
+      "method": "GET",
+      "path": "/api/support/tickets",
+      "tags": [],
+      "summary": "List Support Tickets Endpoint"
+    },
+    {
+      "method": "POST",
+      "path": "/api/support/tickets",
+      "tags": [],
+      "summary": "Create Support Ticket Endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/invites",
+      "tags": [],
+      "summary": "List Team Invites"
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invites",
+      "tags": [],
+      "summary": "Create Team Invite"
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invites/accept",
+      "tags": [],
+      "summary": "Accept Team Invite"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/team/invites/{invite_id}",
+      "tags": [],
+      "summary": "Revoke Team Invite"
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/members",
+      "tags": [],
+      "summary": "List Team Members"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/team/members/{target_user_id}",
+      "tags": [],
+      "summary": "Remove Team Member"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/team/members/{target_user_id}",
+      "tags": [],
+      "summary": "Update Team Member Role"
+    },
+    {
+      "method": "GET",
+      "path": "/api/usage",
+      "tags": [],
+      "summary": "Get Usage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts",
+      "tags": [
+        "API v1 (Integrations)"
+      ],
+      "summary": "Get V1 Alerts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/checklist",
+      "tags": [
+        "API v1 (Integrations)"
+      ],
+      "summary": "Get V1 Checklist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/findings",
+      "tags": [
+        "API v1 (Integrations)"
+      ],
+      "summary": "Get V1 Findings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports",
+      "tags": [
+        "API v1 (Integrations)"
+      ],
+      "summary": "Get V1 Reports"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/resend",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Resend Delivery Webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/sms",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Sms Dlr Webhook"
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/alerts/whatsapp",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Whatsapp Verify Webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/alerts/whatsapp",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Whatsapp Status Webhook"
+    },
+    {
+      "method": "GET",
+      "path": "/l/{code}",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Resolve Short Link"
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/resend",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Resend Delivery Webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/sms",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Sms Dlr Webhook"
+    },
+    {
+      "method": "GET",
+      "path": "/webhooks/alerts/whatsapp",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Whatsapp Verify Webhook"
+    },
+    {
+      "method": "POST",
+      "path": "/webhooks/alerts/whatsapp",
+      "tags": [
+        "alert-webhooks"
+      ],
+      "summary": "Whatsapp Status Webhook"
+    }
+  ],
+  "schema_versions": [
+    [
+      1,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      2,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      3,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      4,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      5,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      6,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      7,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      8,
+      "2026-12-25T10:35:21+00:00"
+    ],
+    [
+      9,
+      "2026-12-25T11:29:08+00:00"
+    ],
+    [
+      10,
+      "2026-12-25T14:08:54+00:00"
+    ],
+    [
+      11,
+      "2026-12-25T14:23:27+00:00"
+    ],
+    [
+      12,
+      "2026-12-25T14:47:22+00:00"
+    ],
+    [
+      13,
+      "2026-12-25T15:06:27+00:00"
+    ],
+    [
+      14,
+      "2026-12-25T16:10:26+00:00"
+    ]
+  ],
+  "total_tables": 71,
+  "table_counts": {
+    "acquired_document_pages": 302,
+    "acquired_document_versions": 18,
+    "acquired_documents": 17,
+    "action_plans": 3,
+    "activity_events": 0,
+    "alert_deliveries": 5,
+    "alert_events": 3,
+    "alert_preferences": 0,
+    "alerts": 3,
+    "api_keys": 0,
+    "assistant_messages": 0,
+    "assistant_threads": 0,
+    "checklist_items": 0,
+    "comments": 0,
+    "company_profiles": 3,
+    "compliance_evidence_records": 0,
+    "compliance_owners": 1,
+    "connector_fetch_logs": 23,
+    "deadlines": 0,
+    "documents": 4,
+    "extracted_provisions": 57,
+    "finding_reviews": 0,
+    "gov_connectors": 7,
+    "invites": 0,
+    "jobs": 3,
+    "law_ingest_runs": 0,
+    "law_relations": 0,
+    "law_review_queue": 1,
+    "law_sections": 63,
+    "law_sections_fts": 63,
+    "law_sections_fts_config": 1,
+    "law_sections_fts_content": 63,
+    "law_sections_fts_data": 11,
+    "law_sections_fts_docsize": 63,
+    "law_sections_fts_idx": 9,
+    "law_sources": 6,
+    "law_versions": 9,
+    "law_watchlist": 0,
+    "laws": 9,
+    "legal_audit_logs": 26,
+    "legal_sources": 0,
+    "memberships": 6,
+    "monitor_subscriptions": 0,
+    "news_items": 1,
+    "notification_preferences": 0,
+    "notifications": 3,
+    "outbox": 0,
+    "password_reset_tokens": 0,
+    "provision_review_logs": 0,
+    "regulation_sources": 3,
+    "regulation_versions": 6,
+    "regulations": 3,
+    "regulatory_changes": 3,
+    "reminder_log": 0,
+    "schema_version": 14,
+    "sessions": 4,
+    "short_links": 0,
+    "sms_otps": 0,
+    "subscription_events": 13,
+    "subscriptions": 7,
+    "support_tickets": 0,
+    "usage_counters": 4,
+    "usage_events": 8,
+    "user_channels": 0,
+    "users": 6,
+    "verified_corrective_actions": 0,
+    "watcher_results": 2,
+    "webhook_events": 3,
+    "workspace_alert_settings": 1,
+    "workspace_email_recipients": 0,
+    "workspaces": 7
+  },
+  "sha256_db_check": {
+    "valid": 17,
+    "total": 17
+  },
+  "sha256_disk_check": {
+    "checked": 17,
+    "missing": 0,
+    "hash_match": 17,
+    "hash_mismatch": 0
+  },
+  "orphans": {
+    "provisions": 0,
+    "versions": 0,
+    "pages": 0
+  },
+  "duplicate_sha256_docs": 0,
+  "doc_kinds": [
+    [
+      "individual_document",
+      15
+    ],
+    [
+      "portal_index",
+      2
+    ]
+  ],
+  "provision_statuses": [
+    [
+      "EXTRACTION_REVIEW_REQUIRED",
+      2
+    ],
+    [
+      "LEGAL_VERIFICATION_REQUIRED",
+      55
+    ]
+  ],
+  "regulation_versions_is_sample": [
+    [
+      1,
+      6
+    ]
+  ],
+  "gov_connectors": [
+    [
+      "bdcode",
+      "Bangladesh Code",
+      "https://bdcode.gov.bd/",
+      "CONNECTED",
+      "VALID",
+      200,
+      0,
+      null
+    ],
+    [
+      "bdlaws",
+      "Laws of Bangladesh",
+      "https://bdlaws.minlaw.gov.bd/",
+      "CONNECTED",
+      "VALID",
+      200,
+      1,
+      null
+    ],
+    [
+      "dife",
+      "Department of Inspection for Factories and Establishments",
+      "https://dife.gov.bd/",
+      "TLS_ERROR",
+      "CERTIFICATE_VERIFY_FAILED",
+      null,
+      0,
+      "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>"
+    ],
+    [
+      "doe",
+      "Department of Environment",
+      "https://doe.gov.bd/",
+      "TLS_ERROR",
+      "CERTIFICATE_VERIFY_FAILED",
+      null,
+      0,
+      "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>"
+    ],
+    [
+      "fireservice",
+      "Fire Service and Civil Defence",
+      "https://fireservice.gov.bd/",
+      "TLS_ERROR",
+      "CERTIFICATE_VERIFY_FAILED",
+      null,
+      0,
+      "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>"
+    ],
+    [
+      "gazettes_dpp",
+      "Bangladesh Government Press / Gazette",
+      "https://gazettes.dpp.gov.bd/",
+      "CONNECTED",
+      "VALID",
+      200,
+      20,
+      null
+    ],
+    [
+      "nbr",
+      "National Board of Revenue (NBR)",
+      "https://nbr.gov.bd/",
+      "CONNECTED",
+      "VALID",
+      200,
+      39,
+      null
+    ]
+  ],
+  "extracted_provision_columns": [
+    "id",
+    "document_id",
+    "document_version",
+    "source_url",
+    "document_title",
+    "document_number",
+    "issuing_authority",
+    "publication_date",
+    "effective_date",
+    "chapter_label",
+    "section_number",
+    "subsection_number",
+    "clause_number",
+    "heading",
+    "verbatim_text",
+    "corrected_text",
+    "language",
+    "page_number",
+    "extraction_method",
+    "extraction_confidence",
+    "is_ocr_machine_extracted",
+    "review_status",
+    "verified_by",
+    "verified_at",
+    "review_note",
+    "created_at",
+    "updated_at",
+    "amendment_status",
+    "in_force_status",
+    "superseded_by_provision_id",
+    "applicable_from_date",
+    "applicable_until_date"
+  ]
+}

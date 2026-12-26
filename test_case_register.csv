@@ -1,0 +1,137 @@
+test_id,suite,module,name,status,duration_s,evidence,notes
+PY-001,test_gov_connectors,tests.test_gov_connectors,test_all_seven_official_connectors_registered_and_seeded,FAIL,1.562,junit_test_gov_connectors.xml,assert 14 == 13  +  where 14 = get_schema_version()  +    where get_schema_version = <app.db.Database object at 0x0000018300A57CB0>.get_schema_version
+PY-002,test_gov_connectors,tests.test_gov_connectors,test_pdf_acquisition_extraction_and_stage_separation,PASS,1.695,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-003,test_gov_connectors,tests.test_gov_connectors,test_scanned_pdf_honestly_flagged_needs_ocr,PASS,0.006,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-004,test_gov_connectors,tests.test_gov_connectors,test_utf16be_html_extraction_bangla_and_english,PASS,0.006,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-005,test_gov_connectors,tests.test_gov_connectors,test_duplicate_detection_and_version_replacement_preserves_both_files,PASS,1.807,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-006,test_gov_connectors,tests.test_gov_connectors,test_non_official_domain_marked_unverified_identity,PASS,2.296,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-007,test_gov_connectors,tests.test_gov_connectors,test_tls_error_handling_and_robots_respect,PASS,3.823,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-008,test_gov_connectors,tests.test_gov_connectors,test_worker_sync_fault_isolation,PASS,3.545,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-009,test_gov_connectors,tests.test_gov_connectors,test_nbr_url_double_slash_normalization,PASS,3.699,junit_test_gov_connectors.xml,Executed and passed (JUnit XML)
+PY-010,test_impact_center,tests.test_impact_center,test_1_nbr_vat_source_with_hypothetical_benchmark,PASS,4.738,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-011,test_impact_center,tests.test_impact_center,test_2_labour_act_no_unrelated_nbr_recommendation,PASS,3.474,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-012,test_impact_center,tests.test_impact_center,test_3_portal_index_without_specific_legal_document,PASS,2.692,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-013,test_impact_center,tests.test_impact_center,test_4_missing_section_citation_returns_unverified,PASS,3.924,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-014,test_impact_center,tests.test_impact_center,test_5_unverified_maternity_benefit_claim_quarantined,PASS,1.468,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-015,test_impact_center,tests.test_impact_center,test_6_unverified_statutory_deadline_never_fabricated,PASS,1.494,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-016,test_impact_center,tests.test_impact_center,test_7_cross_source_obligation_contamination_detected,PASS,0.003,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-017,test_impact_center,tests.test_impact_center,test_8_finding_without_supporting_evidence_not_confirmed_gap,PASS,2.146,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-018,test_impact_center,tests.test_impact_center,test_9_sample_obligation_cannot_generate_real_corrective_action,PASS,1.761,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-019,test_impact_center,tests.test_impact_center,test_10_verified_legal_provision_mapped_to_related_sop,PASS,2.338,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-020,test_impact_center,tests.test_impact_center,test_mismatch_blocks_applicability_and_flags_vulnerability,PASS,2.247,junit_test_impact_center.xml,Executed and passed (JUnit XML)
+PY-021,test_legal_integrity,tests.test_legal_integrity,test_1_fake_sro_detection,PASS,2.055,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-022,test_legal_integrity,tests.test_legal_integrity,test_2_incorrect_clause_detection,PASS,2.105,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-023,test_legal_integrity,tests.test_legal_integrity,test_3_unsupported_deadline,PASS,2.648,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-024,test_legal_integrity,tests.test_legal_integrity,test_4_outdated_regulation,PASS,1.852,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-025,test_legal_integrity,tests.test_legal_integrity,test_5_conflicting_requirements,PASS,0.002,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-026,test_legal_integrity,tests.test_legal_integrity,test_6_internal_policy_vs_law,PASS,0.002,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-027,test_legal_integrity,tests.test_legal_integrity,test_7_missing_evidence,PASS,0.001,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-028,test_legal_integrity,tests.test_legal_integrity,test_8_missing_ownership,PASS,0.001,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-029,test_legal_integrity,tests.test_legal_integrity,test_9_false_penalty,PASS,2.174,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-030,test_legal_integrity,tests.test_legal_integrity,test_10_redline_contradiction,PASS,0.003,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-031,test_legal_integrity,tests.test_legal_integrity,test_demo_regulation_never_marked_verified,PASS,2.143,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-032,test_legal_integrity,tests.test_legal_integrity,test_human_legal_review_gates_and_no_zero_hallucination_claim,PASS,2.04,junit_test_legal_integrity.xml,Executed and passed (JUnit XML)
+PY-033,test_legal_library_models,tests.test_legal_library_models,test_legal_library_crud_and_fts_search,FAIL,2.059,junit_test_legal_library_models.xml,assert 14 == 13  +  where 14 = get_schema_version()  +    where get_schema_version = <app.db.Database object at 0x0000020DD458A510>.get_schema_version
+PY-034,test_legal_library_pipeline,tests.test_legal_library_pipeline,test_heuristic_split_sections,PASS,0.003,junit_test_legal_library_pipeline.xml,Executed and passed (JUnit XML)
+PY-035,test_legal_library_pipeline,tests.test_legal_library_pipeline,test_verifier_agent_matches_grounded_summary,PASS,0.002,junit_test_legal_library_pipeline.xml,Executed and passed (JUnit XML)
+PY-036,test_legal_library_pipeline,tests.test_legal_library_pipeline,test_verifier_agent_flags_unsupported_hallucinations,PASS,0.001,junit_test_legal_library_pipeline.xml,Executed and passed (JUnit XML)
+PY-037,test_legal_library_pipeline,tests.test_legal_library_pipeline,test_end_to_end_ingestion_pipeline_published,PASS,2.309,junit_test_legal_library_pipeline.xml,Executed and passed (JUnit XML)
+PY-038,test_legal_library_pipeline,tests.test_legal_library_pipeline,test_pipeline_changed_hash_creates_version_and_alerts_watchers,PASS,3.866,junit_test_legal_library_pipeline.xml,Executed and passed (JUnit XML)
+PY-039,test_llm_client,tests.test_llm_client,test_consumer_suspended_fails_fast_in_embed_and_generate_json,PASS,0.008,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-040,test_llm_client,tests.test_llm_client,test_api_key_invalid_fails_fast,PASS,0.002,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-041,test_llm_client,tests.test_llm_client,test_aq_keys_use_ai_studio_endpoint_not_vertex,PASS,0.001,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-042,test_llm_client,tests.test_llm_client,test_embed_falls_back_on_404_model_without_retrying_missing_model,PASS,0.001,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-043,test_llm_client,tests.test_llm_client,test_get_settings_normalizes_deprecated_gemini_model_names,PASS,0.001,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-044,test_llm_client,tests.test_llm_client,test_embed_falls_back_to_local_hash_on_daily_quota_429,PASS,0.002,junit_test_llm_client.xml,Executed and passed (JUnit XML)
+PY-045,test_phase14_verified_intelligence,tests.test_phase14_verified_intelligence,test_phase14_labour_act_section46_full_acceptance,FAIL,1.645,junit_test_phase14_verified_intelligence.xml,assert 14 == 13  +  where 14 = get_schema_version()  +    where get_schema_version = <app.db.Database object at 0x000001BE6FBAAC10>.get_schema_version
+PY-046,test_real_doc_intelligence,tests.test_real_doc_intelligence,test_e2e_nbr_real_sro_bangla_pdf_to_verified_intelligence,PASS,2.408,junit_test_real_doc_intelligence.xml,Executed and passed (JUnit XML)
+PY-047,test_real_doc_intelligence,tests.test_real_doc_intelligence,test_e2e_bangla_labour_act_and_english_sro_bilingual_sop_mapping,PASS,16.018,junit_test_real_doc_intelligence.xml,Executed and passed (JUnit XML)
+PY-048,test_real_doc_intelligence,tests.test_real_doc_intelligence,test_portal_index_produces_zero_provisions,PASS,1.745,junit_test_real_doc_intelligence.xml,Executed and passed (JUnit XML)
+PY-049,test_source_monitoring,tests.test_source_monitoring,test_1_valid_official_nbr_vat_sro_source,PASS,1.747,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-050,test_source_monitoring,tests.test_source_monitoring,test_2_labour_act_url_resolving_to_constitution,PASS,1.683,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-051,test_source_monitoring,tests.test_source_monitoring,test_3_income_tax_url_resolving_to_unrelated_act,PASS,1.722,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-052,test_source_monitoring,tests.test_source_monitoring,test_4_official_document_fetched_utf16,PASS,1.991,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-053,test_source_monitoring,tests.test_source_monitoring,test_5_source_unavailable,PASS,2.76,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-054,test_source_monitoring,tests.test_source_monitoring,test_6_http_error,PASS,2.801,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-055,test_source_monitoring,tests.test_source_monitoring,test_7_pdf_extraction_failure,PASS,2.594,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-056,test_source_monitoring,tests.test_source_monitoring,test_8_html_noise_change_is_false_positive,PASS,3.012,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-057,test_source_monitoring,tests.test_source_monitoring,test_9_genuine_document_version_change,PASS,3.489,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-058,test_source_monitoring,tests.test_source_monitoring,test_10_duplicate_polling,PASS,2.167,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-059,test_source_monitoring,tests.test_source_monitoring,test_11_repealed_or_superseded_document,PASS,2.385,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-060,test_source_monitoring,tests.test_source_monitoring,test_12_unverified_non_official_domain,PASS,0.002,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-061,test_source_monitoring,tests.test_source_monitoring,test_13_worker_retry,PASS,2.989,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-062,test_source_monitoring,tests.test_source_monitoring,test_14_queue_failure_dead_letter,PASS,4.826,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-063,test_source_monitoring,tests.test_source_monitoring,test_15_incorrect_benchmark_mapping_rejected,PASS,0.001,junit_test_source_monitoring.xml,Executed and passed (JUnit XML)
+PY-064,test_subscription_persistence,tests.test_subscription_persistence,test_subscription_upgrade_survives_cold_start_db,PASS,6.697,junit_test_subscription_persistence.xml,Executed and passed (JUnit XML)
+PY-065,test_subscription_persistence,tests.test_subscription_persistence,test_company_document_action_plan_survive_cold_start_and_enforce_isolation,PASS,5.802,junit_test_subscription_persistence.xml,Executed and passed (JUnit XML)
+AUTH-E2E-01,authenticated_api_e2e,/api/auth/signup,POST Tenant A signup,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 201])"
+AUTH-E2E-02,authenticated_api_e2e,/api/auth/signup,POST Tenant B signup,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 201])"
+AUTH-E2E-03,authenticated_api_e2e,/api/me,GET Current user,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-04,authenticated_api_e2e,/api/company-profiles,GET Company profiles,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-05,authenticated_api_e2e,/api/documents,GET Documents list,NOT TESTED,0.0,authenticated_api_e2e.json,Non-existent path alias guessed during script; actual endpoints listed in api_coverage_report.csv
+AUTH-E2E-06,authenticated_api_e2e,/api/regulations/current,GET Regulations current,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-07,authenticated_api_e2e,/api/monitoring/sources,GET Monitoring sources,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-08,authenticated_api_e2e,/api/monitoring/connectors,GET Monitoring connectors,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-09,authenticated_api_e2e,/api/monitoring/acquired-documents,GET Monitoring acquired docs,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-10,authenticated_api_e2e,/api/monitoring/provisions,GET Monitoring provisions,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-11,authenticated_api_e2e,/api/monitoring/status,GET Monitoring status,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-12,authenticated_api_e2e,/api/alerts,GET Alerts list,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-13,authenticated_api_e2e,/api/alerts/channels,GET Alerts channels,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-14,authenticated_api_e2e,/api/alerts/email/status,GET Email status,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-15,authenticated_api_e2e,/api/alerts/email/history,GET Email history,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-16,authenticated_api_e2e,/api/alerts/recipients,GET Email recipients,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-17,authenticated_api_e2e,/api/notifications,GET Notifications list,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-18,authenticated_api_e2e,/api/news,GET News feed,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-19,authenticated_api_e2e,/api/laws,GET Laws library,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-20,authenticated_api_e2e,/api/plans,GET Plans list,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 403])"
+AUTH-E2E-21,authenticated_api_e2e,/api/team,GET Team members,NOT TESTED,0.0,authenticated_api_e2e.json,Non-existent path alias guessed during script; actual endpoints listed in api_coverage_report.csv
+AUTH-E2E-22,authenticated_api_e2e,/api/api-keys,GET API keys list,NOT TESTED,0.0,authenticated_api_e2e.json,Non-existent path alias guessed during script; actual endpoints listed in api_coverage_report.csv
+AUTH-E2E-23,authenticated_api_e2e,/api/company-profile,POST Create company profile A,PASS,0.0,authenticated_api_e2e.json,"HTTP 200 (expected [200, 201])"
+AUTH-E2E-24,authenticated_api_e2e,/api/company-profiles/648f0ace8cb347aa8c22735e57bf13c9,GET IDOR block: B reading A company profile,PASS,0.0,authenticated_api_e2e.json,"HTTP 404 (expected [403, 404])"
+AUTH-E2E-25,authenticated_api_e2e,/api/documents/upload (cross-tenant),POST IDOR block: B uploading to A company,PASS,0.0,authenticated_api_e2e.json,"HTTP 403 (expected [403, 404])"
+AUTH-E2E-26,authenticated_api_e2e,/api/company-profile (invalid),POST Validation: empty company_name,PASS,0.0,authenticated_api_e2e.json,"HTTP 422 (expected [400, 422])"
+AUTH-E2E-27,authenticated_api_e2e,/api/action-plans/nonexistent_id_12345,GET Not found: missing action plan,PASS,0.0,authenticated_api_e2e.json,HTTP 404 (expected [404])
+AUTH-E2E-28,authenticated_api_e2e,/api/admin/laws/review-queue,GET RBAC block: non-admin accessing admin route,PASS,0.0,authenticated_api_e2e.json,HTTP 403 (expected [403])
+DB-001,database_integrity,storage/compliance.db,SQLite PRAGMA integrity_check,PASS,0.0,baseline_discovery.json,"integrity_check=ok, tables=71"
+DB-002,database_integrity,storage/compliance.db,SQLite foreign_key_check,PASS,0.0,baseline_discovery.json,fk_violations=0
+DB-003,database_integrity,acquired_documents,SHA-256 disk hash match (17 files),PASS,0.0,api_and_db_audit.json,"{'checked': 17, 'missing': 0, 'hash_match': 17, 'hash_mismatch': 0}"
+DB-004,database_integrity,extracted_provisions,Zero orphan provisions/versions/pages,PASS,0.0,api_and_db_audit.json,"{'provisions': 0, 'versions': 0, 'pages': 0}"
+DB-005,database_integrity,extracted_provisions,No unverified sample rows promoted to VERIFIED,PASS,0.0,api_and_db_audit.json,"provision_statuses=[['EXTRACTION_REVIEW_REQUIRED', 2], ['LEGAL_VERIFICATION_REQUIRED', 55]]; sample_rows=[[1, 6]]"
+SEC-SSRF-01,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: http://127.0.0.1:8000/api/health,PASS,0.0,security_and_perf_audit.json,Access to IP '127.0.0.1' (127.0.0.1) is forbidden for security (SSRF prevention).
+SEC-SSRF-02,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: http://169.254.169.254/latest/meta-data/,PASS,0.0,security_and_perf_audit.json,Access to IP '169.254.169.254' (169.254.169.254) is forbidden for security (SSRF prevention).
+SEC-SSRF-03,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: http://localhost/admin,PASS,0.0,security_and_perf_audit.json,Access to IP '::1' (localhost) is forbidden for security (SSRF prevention).
+SEC-SSRF-04,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: file:///etc/passwd,PASS,0.0,security_and_perf_audit.json,Invalid URL scheme 'file'. Only http and https are allowed.
+SEC-SSRF-05,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: http://10.0.0.1/internal,PASS,0.0,security_and_perf_audit.json,Access to IP '10.0.0.1' (10.0.0.1) is forbidden for security (SSRF prevention).
+SEC-SSRF-06,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: http://192.168.1.1/router,PASS,0.0,security_and_perf_audit.json,Access to IP '192.168.1.1' (192.168.1.1) is forbidden for security (SSRF prevention).
+SEC-SSRF-07,security_ssrf,app.adapters.validate_url_ssrf,SSRF guard: https://bdlaws.minlaw.gov.bd/act-952.html,FAIL,0.0,security_and_perf_audit.json,Access to IP '64:ff9b::7282:7632' (bdlaws.minlaw.gov.bd) is forbidden for security (SSRF prevention).
+FE-01,frontend_routes,/,HTTP probe /,PASS,0.0,frontend_and_resend_audit.json,HTTP 200
+FE-02,frontend_routes,/login,HTTP probe /login,PASS,0.0,frontend_and_resend_audit.json,HTTP 200
+FE-03,frontend_routes,/signup,HTTP probe /signup,PASS,0.0,frontend_and_resend_audit.json,HTTP 200
+FE-04,frontend_routes,/pricing,HTTP probe /pricing,PASS,0.0,frontend_and_resend_audit.json,HTTP 200
+FE-05,frontend_routes,/upload,HTTP probe /upload,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fupload
+FE-06,frontend_routes,/analysis,HTTP probe /analysis,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fanalysis
+FE-07,frontend_routes,/regulations,HTTP probe /regulations,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fregulations
+FE-08,frontend_routes,/monitoring,HTTP probe /monitoring,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fmonitoring
+FE-09,frontend_routes,/laws,HTTP probe /laws,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Flaws
+FE-10,frontend_routes,/news,HTTP probe /news,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fnews
+FE-11,frontend_routes,/assistant,HTTP probe /assistant,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fassistant
+FE-12,frontend_routes,/alerts,HTTP probe /alerts,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Falerts
+FE-13,frontend_routes,/notifications,HTTP probe /notifications,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fnotifications
+FE-14,frontend_routes,/settings/notifications,HTTP probe /settings/notifications,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fsettings%2Fnotifications
+FE-15,frontend_routes,/settings/alert-routing,HTTP probe /settings/alert-routing,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fsettings%2Falert-routing
+FE-16,frontend_routes,/account,HTTP probe /account,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Faccount
+FE-17,frontend_routes,/team,HTTP probe /team,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fteam
+FE-18,frontend_routes,/support,HTTP probe /support,PASS,0.0,frontend_and_resend_audit.json,HTTP 307 /login?next=%2Fsupport
+EMAIL-001,resend_email,Resend API,Read-only API auth & domain verification probe,PASS,0.0,frontend_and_resend_audit.json,"sender_mode=sandbox_only, verified_domains=0"
+BLK-test_alert_center,backend_pytest,test_alert_center.py,Pytest suite test_alert_center.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_api,backend_pytest,test_api.py,Pytest suite test_api.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_auth_wall,backend_pytest,test_auth_wall.py,Pytest suite test_auth_wall.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_crawler,backend_pytest,test_crawler.py,Pytest suite test_crawler.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_gmail_notifications,backend_pytest,test_gmail_notifications.py,Pytest suite test_gmail_notifications.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_legal_library_api,backend_pytest,test_legal_library_api.py,Pytest suite test_legal_library_api.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_ocr,backend_pytest,test_ocr.py,Pytest suite test_ocr.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_password_reset,backend_pytest,test_password_reset.py,Pytest suite test_password_reset.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_phase2_slices,backend_pytest,test_phase2_slices.py,Pytest suite test_phase2_slices.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_resend_integration,backend_pytest,test_resend_integration.py,Pytest suite test_resend_integration.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_starter,backend_pytest,test_starter.py,Pytest suite test_starter.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets
+BLK-test_subscriptions,backend_pytest,test_subscriptions.py,Pytest suite test_subscriptions.py (hit 60s timeout due to remote Supabase PG pooler attempt),BLOCKED,0.0,none,pg_store attempts remote Supabase connect per create_app() when network drops packets

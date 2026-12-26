@@ -1,0 +1,119 @@
+{
+  "frontend_routes": [
+    {
+      "route": "/",
+      "http_status": 200,
+      "location": null,
+      "content_type": "text/html"
+    },
+    {
+      "route": "/login",
+      "http_status": 200,
+      "location": null,
+      "content_type": "text/html"
+    },
+    {
+      "route": "/signup",
+      "http_status": 200,
+      "location": null,
+      "content_type": "text/html"
+    },
+    {
+      "route": "/pricing",
+      "http_status": 200,
+      "location": null,
+      "content_type": "text/html"
+    },
+    {
+      "route": "/upload",
+      "http_status": 307,
+      "location": "/login?next=%2Fupload",
+      "content_type": ""
+    },
+    {
+      "route": "/analysis",
+      "http_status": 307,
+      "location": "/login?next=%2Fanalysis",
+      "content_type": ""
+    },
+    {
+      "route": "/regulations",
+      "http_status": 307,
+      "location": "/login?next=%2Fregulations",
+      "content_type": ""
+    },
+    {
+      "route": "/monitoring",
+      "http_status": 307,
+      "location": "/login?next=%2Fmonitoring",
+      "content_type": ""
+    },
+    {
+      "route": "/laws",
+      "http_status": 307,
+      "location": "/login?next=%2Flaws",
+      "content_type": ""
+    },
+    {
+      "route": "/news",
+      "http_status": 307,
+      "location": "/login?next=%2Fnews",
+      "content_type": ""
+    },
+    {
+      "route": "/assistant",
+      "http_status": 307,
+      "location": "/login?next=%2Fassistant",
+      "content_type": ""
+    },
+    {
+      "route": "/alerts",
+      "http_status": 307,
+      "location": "/login?next=%2Falerts",
+      "content_type": ""
+    },
+    {
+      "route": "/notifications",
+      "http_status": 307,
+      "location": "/login?next=%2Fnotifications",
+      "content_type": ""
+    },
+    {
+      "route": "/settings/notifications",
+      "http_status": 307,
+      "location": "/login?next=%2Fsettings%2Fnotifications",
+      "content_type": ""
+    },
+    {
+      "route": "/settings/alert-routing",
+      "http_status": 307,
+      "location": "/login?next=%2Fsettings%2Falert-routing",
+      "content_type": ""
+    },
+    {
+      "route": "/account",
+      "http_status": 307,
+      "location": "/login?next=%2Faccount",
+      "content_type": ""
+    },
+    {
+      "route": "/team",
+      "http_status": 307,
+      "location": "/login?next=%2Fteam",
+      "content_type": ""
+    },
+    {
+      "route": "/support",
+      "http_status": 307,
+      "location": "/login?next=%2Fsupport",
+      "content_type": ""
+    }
+  ],
+  "resend_status": {
+    "configured": true,
+    "domains_http": 200,
+    "verified_domains_count": 0,
+    "total_domains": 0,
+    "sender_mode": "sandbox_only"
+  }
+}

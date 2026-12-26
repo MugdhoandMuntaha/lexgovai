@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="2.027" timestamp="2026-12-26T10:49:44.465356+06:00" hostname="SARKAR"><testcase classname="tests.test_phase14_verified_intelligence" name="test_phase14_labour_act_section46_full_acceptance" time="1.645"><failure message="assert 14 == 13&#10; +  where 14 = get_schema_version()&#10; +    where get_schema_version = &lt;app.db.Database object at 0x000001BE6FBAAC10&gt;.get_schema_version">tests\test_phase14_verified_intelligence.py:47: in test_phase14_labour_act_section46_full_acceptance
+    assert db.get_schema_version() == 13
+E   assert 14 == 13
+E    +  where 14 = get_schema_version()
+E    +    where get_schema_version = &lt;app.db.Database object at 0x000001BE6FBAAC10&gt;.get_schema_version</failure></testcase></testsuite></testsuites>

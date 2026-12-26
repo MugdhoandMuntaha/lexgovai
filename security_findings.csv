@@ -1,0 +1,6 @@
+id,severity,area,title,affected,recommendation,status
+SEC-001,MEDIUM,Webhooks,Unsigned webhook endpoints accept HTTP 200 on empty payload,"/api/webhooks/alerts/{resend,sms,whatsapp} + non-/api aliases",Enforce mandatory HMAC/Svix signature verification outside unit-test mode.,Open
+SEC-002,HIGH,SSRF / Networking,NAT64 64:ff9b::/96 blocks legitimate gov.bd domains on DNS64 networks,backend/app/adapters.py validate_url_ssrf,Decode embedded IPv4 address from RFC 6052 64:ff9b::/96 and apply standard private/loopback block rules to the embedded IPv4.,Open
+SEC-003,LOW,Secrets / Env,Local SUPABASE_URL missing in backend/.env,backend/.env,Ensure backend/.env matches Vercel Production env if testing Supabase JWT verification locally.,Open
+SEC-004,INFORMATIONAL,Auth Enforcement,93/93 static protected API routes returned 401/403 when unauthenticated,FastAPI protected_router,Continue enforcing workspace-scoped JWT checks on all new routes.,Verified
+SEC-005,INFORMATIONAL,SSRF Guard,6/6 private/loopback/metadata/file:// SSRF test vectors blocked,backend/app/adapters.py,No action required.,Verified
