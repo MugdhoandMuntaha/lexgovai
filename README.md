@@ -1,519 +1,360 @@
-# LexGOV AI
+<div align="center">
 
-**Bangladesh Regulatory Intelligence, Official Government Data Acquisition, Legal Verification Workflow & SME SOP Compliance Management Platform**
+<!-- Header Banner -->
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0D6E6E,100:0891B2&height=190&section=header&text=LexGOV%20AI&fontSize=56&fontColor=ffffff&fontAlignY=38&desc=Regulatory%20Intelligence%20%26%20SOP%20Compliance%20Platform%20for%20Bangladeshi%20SMEs&descSize=16&descAlignY=62&animation=fadeIn" alt="LexGOV AI Banner" width="100%" />
 
-![Schema](https://img.shields.io/badge/Database-SQLite%20Schema%20V13-0D6E6E)
-![Phase](https://img.shields.io/badge/Release-Phase%2014%20Complete-0D6E6E)
-![Backend](https://img.shields.io/badge/Backend-Python%203.14%20%7C%20FastAPI%200.168-0F172A)
-![Frontend](https://img.shields.io/badge/Frontend-Next.js%2016%20%7C%20React%2019-0F172A)
-![Endpoints](https://img.shields.io/badge/REST%20API-157%20Endpoints%20%28138%20Paths%29-0D6E6E)
-![Tests](https://img.shields.io/badge/Tests-40%2F40%20Passing%20%28Core%20Suite%29-0D6E6E)
+<!-- Badges Row 1: Live & Stack -->
+<p>
+  <a href="https://lexgovai-sepia.vercel.app">
+    <img src="https://img.shields.io/badge/Live%20App-lexgovai--sepia.vercel.app-0D6E6E?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
+  </a>
+  <img src="https://img.shields.io/badge/Next.js-16.2.12-0F172A?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19.2.8-0284C7?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/FastAPI-0.168.4-059669?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Python-3.14.2-1E3A8A?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
+</p>
 
-> **Full Documentation:** [Markdown Manual (`docs/LexGOV_AI_Full_Project_Documentation.md`)](docs/LexGOV_AI_Full_Project_Documentation.md) · [PDF Manual (`docs/LexGOV_AI_Full_Project_Documentation.pdf`)](docs/LexGOV_AI_Full_Project_Documentation.pdf) · [Architecture ADR](docs/adr/0001-subscriptions-and-entitlements.md)
+<!-- Badges Row 2: Verified Audit Metrics -->
+<p>
+  <img src="https://img.shields.io/badge/Schema-V14%20(71%20Tables)-0F766E?style=flat-square&logo=sqlite&logoColor=white" alt="Schema V14" />
+  <img src="https://img.shields.io/badge/OpenAPI-171%20Ops%20%7C%20150%20Paths-2563EB?style=flat-square&logo=openapiinitiative&logoColor=white" alt="OpenAPI 171 Operations" />
+  <img src="https://img.shields.io/badge/Supabase-Auth%20%2B%20Postgres-16A34A?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Gemini-3.5%20Flash%20Lite%20%7C%203.8%20Flash-4F46E5?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/QA%20Pytest-163%2F174%20Passed%20(93.68%25)-0D9488?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 163/174" />
+  <img src="https://img.shields.io/badge/SHA--256%20Archive-17%2F17%20Verified-15803D?style=flat-square" alt="SHA-256 Verified" />
+</p>
+
+<!-- Quick Links -->
+<p>
+  <a href="https://lexgovai-sepia.vercel.app"><strong>🚀 Live Demo</strong></a>
+  &nbsp;·&nbsp;
+  <a href="LexGOV_AI_Comprehensive_Testing_And_Quality_Assurance_Report.md"><strong>🧪 QA Audit Report</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/LexGOV_AI_Full_Project_Documentation.md"><strong>📚 Full Documentation</strong></a>
+  &nbsp;·&nbsp;
+  <a href="remediation_and_retest_report.md"><strong>🛠️ Remediation Plan</strong></a>
+  &nbsp;·&nbsp;
+  <a href="api_coverage_report.csv"><strong>📡 API Coverage CSV</strong></a>
+</p>
+
+</div>
 
 ---
 
-## Overview
+## ✨ What is LexGOV AI?
 
-**LexGOV AI** helps Bangladeshi manufacturing and commercial SMEs turn official government regulations (statutes, SROs, notifications, and gazettes) into traceable, evidence-backed Standard Operating Procedure (SOP) compliance actions.
+**LexGOV AI** is an evidence-based **Regulatory Intelligence & SOP Compliance Management Platform** engineered for Bangladeshi manufacturing and commercial SMEs.
 
-### Core Integrity Principles
+Instead of blindly summarizing laws with an LLM, LexGOV AI **acquires real official documents** from Bangladesh government portals, **preserves immutable SHA-256 originals**, **extracts verbatim provisions**, **enforces a mandatory 3-check human legal review gate**, and **audits company SOPs** through a **5-agent RAG pipeline** backed by deterministic `RapidFuzz` citation verification.
 
-- **Zero Fabricated Legal Claims:** Never invents laws, SROs, sections, deadlines, penalties, or entitlements. Unverified requirements display: *"Legal requirement not yet verified — professional review required."*
-- **Strict Demo Quarantine:** Seeded illustrative records carry `is_sample=1`, live strictly inside the **Demo / Test Data** tab, and never produce real compliance orders or confirmed gaps.
-- **Mandatory 3-Check Human Review Gate:** Automated fetches and extractions never self-approve law. Moving a provision to `VERIFIED` requires confirming `document_identity_verified`, `provision_number_verified`, and `extraction_confirmed` (`HTTP 400` otherwise).
-- **Missing Upload ≠ Legal Violation:** Absent SOPs are labeled `EVIDENCE REQUIRED` / `INFORMATION REQUIRED`, never confirmed statutory violations.
-- **Four Separate Status Dimensions:** `SOURCE_FETCH_STATUS`, `DOCUMENT_AUTHENTICITY_STATUS`, `LEGAL_STATUS`, and `CHANGE_STATUS` are always tracked independently.
+> **Core Philosophy:** *“Never fabricate certainty. If a statutory claim cannot be traced to an official, human-verified source, LexGOV AI explicitly flags **`LEGAL VERIFICATION REQUIRED`**.”*
 
 ---
 
-## System Architecture
+## 🛡️ Non-Negotiable Legal Integrity Principles
+
+| Principle | How It Is Enforced in Code |
+| :--- | :--- |
+| **Zero Fabricated Laws** | Never invents SROs, sections, deadlines, penalties, or officer mandates. Unsupported claims are flagged `LEGAL VERIFICATION REQUIRED`. |
+| **Strict Demo Quarantine** | Seeded sample records carry `is_sample=1`, remain isolated inside the **Demo / Test Data** view, and never trigger confirmed violations or live alerts. |
+| **Mandatory 3-Check Human Gate** | Automated extraction can **never** self-approve law. Moving a provision to `VERIFIED` requires explicit confirmation of `document_identity_verified`, `provision_number_verified`, and `extraction_confirmed`. |
+| **Missing Upload ≠ Legal Violation** | Absent evidence produces `EVIDENCE REQUIRED` / `INFORMATION REQUIRED` — never a false statutory breach. |
+| **Separated Status Dimensions** | `SOURCE_FETCH_STATUS`, `DOCUMENT_AUTHENTICITY_STATUS`, `LEGAL_STATUS`, and `CHANGE_STATUS` are tracked independently. |
+| **Strict TLS Honesty** | Broken government TLS chains are reported openly as `TLS_ERROR` — certificate validation is **never** bypassed. |
+
+---
+
+## 🏗️ System Architecture
 
 ```mermaid
-flowchart TD
-    FE["Frontend — Next.js 16 + React 19 + Tailwind CSS (Port 3000)<br/>Public Browse (/, /pricing) | 6-Tab /monitoring | Legal Review Workspace | Legal Library | Alert Center"]
-    API["FastAPI Backend (Port 8000)<br/>Auth, RBAC, Quotas, CSRF, SSE<br/>5-Agent RAG Pipeline & Verification<br/>Monitoring, Provision Review & File API"]
-    WK["Background Worker (app.worker)<br/>Transactional SQLite Job Queue<br/>Fault-Isolated Gov Connector Syncs<br/>Outbox, Deadlines & Alert Escalation"]
-    DB[("SQLite Schema V13<br/>compliance.db<br/>FTS5 Legal Library & Audit Logs")]
-    VEC["Vector + File Archive<br/>ChromaDB SOP Chunks<br/>gov_documents/ SHA-256 Originals"]
-    EXT["External Sources & AI<br/>7 BD Gov Portals (Strict TLS)<br/>Google Gemini LLM / Embeddings<br/>SMS / WhatsApp / SMTP (mock-safe)"]
+flowchart TB
+    subgraph Client ["🌐 Frontend — Next.js 16 + React 19 + Tailwind CSS"]
+        UI1["Public Pages<br/>/, /pricing, /login, /signup"]
+        UI2["SOP & AI Audit<br/>/upload, /analysis, /action-plan, /assistant"]
+        UI3["Regulatory Center<br/>/monitoring, /laws, /news"]
+        UI4["Unified Alerts Hub<br/>/alerts, /settings/notifications, /settings/alert-routing"]
+    end
 
-    FE -->|"/api/* & /l/* proxy"| API
-    API <--> WK
-    API --> DB
-    API --> VEC
-    API --> EXT
-    WK --> DB
-    WK --> VEC
-    WK --> EXT
+    subgraph Backend ["⚙️ Backend — FastAPI (Python 3.14)"]
+        API["REST API + SSE Stream<br/>171 OpenAPI Ops · 150 Paths<br/>Auth, RBAC, Quotas, SSRF Guard"]
+        PIPE["5-Agent RAG Pipeline<br/>Watcher → Retriever → Analyzer → Generator → Critic"]
+        CONN["7 Official BD Connectors<br/>Live Sync & SHA-256 Archive"]
+        EMAIL["Alert & Email Engine<br/>Resend API + Delivery Tracking"]
+    end
+
+    subgraph Data ["🗄️ Data & Vector Layer"]
+        PG[("Supabase PostgreSQL<br/>Users, Subscriptions, Profiles,<br/>SOPs & Action Plans (RLS)")]
+        SQLITE[("SQLite Schema V14<br/>71 Tables · FTS5 Legal Library<br/>Provisions & Audit Logs")]
+        CHROMA[("ChromaDB Vector Store<br/>Gemini Embedding + 768-d<br/>Local BLAKE2b Fallback")]
+        FILES[("gov_documents/<br/>Immutable Originals (SHA-256)")]
+    end
+
+    subgraph Ext ["🌍 External Services"]
+        GOV["Bangladesh Gov Portals<br/>NBR · BDLaws · Gazette · DIFE · DoE · FSCD · BDCode"]
+        AI["Google Gemini<br/>3.5 Flash Lite · 3.8 Flash · Embedding-001"]
+        RESEND["Resend Email API<br/>HTML Briefings & Webhooks"]
+    end
+
+    Client -->|"/api/* proxy & SSE"| API
+    API --> PIPE
+    API --> CONN
+    API --> EMAIL
+    API --> PG
+    API --> SQLITE
+    PIPE --> CHROMA
+    PIPE --> AI
+    CONN --> GOV
+    CONN --> FILES
+    EMAIL --> RESEND
 ```
-
-### Tech Stack
-
-| Layer | Technologies |
-| --- | --- |
-| **Backend** | Python `3.14.2`, FastAPI `0.168.4`, Uvicorn `0.58.0`, SQLite (Schema V13 + FTS5), Transactional Worker |
-| **AI & RAG** | `google-genai 3.12.0` (`gemini-embedding-001` with 429 retry backoff), ChromaDB `1.5.9`, RapidFuzz `4.0.1` |
-| **Documents & OCR** | `pypdf 7.4.2`, `pypdfium2 5.16.0`, `Pillow 13.0.0`, ReportLab `5.2.0`, UTF-16BE BOM HTML parser |
-| **Frontend** | Next.js `16.2.12`, React `19.2.8`, TypeScript `5`, Tailwind CSS `3.4.4`, `lucide-react 1.16.0` |
-| **Security & Auth** | PBKDF2 passwords, HTTP-only sessions, optional Supabase JWT (`PyJWT 2.15.1`), strict TLS, SSRF guard, CSRF origin middleware |
 
 ---
 
-## Core Modules
+## 🤖 5-Agent Compliance Audit Pipeline
 
-### 1. Real Bangladesh Government Data Acquisition (7 Connectors)
-
-All outbound fetches in `backend/app/gov_connectors.py` enforce `validate_url_ssrf()`, strict TLS (`ssl.create_default_context()` — never `verify=False`), `robots.txt` checks, polite rate limits, a 20 MB cap, and immutable SHA-256 archiving (`backend/storage/gov_documents/`).
-
-| Connector ID | Official Portal | Access Method | Connection / TLS Status | Notes |
-| --- | --- | --- | --- | --- |
-| `bdlaws` | https://bdlaws.minlaw.gov.bd/ | HTML (UTF-16BE BOM) | `CONNECTED` (`VALID`, 200) | Labour Act 2006 (`act-952`) & Companies Act 1994 (`act-788`) sections |
-| `nbr` | https://nbr.gov.bd/ | HTML + PDF | `CONNECTED` (`VALID`, 200) | `VAT_SRO-147/148.pdf` & 287-page *Income Tax Act, 2023* (`S.R.O No-404-Law/2025`) |
-| `gazettes_dpp` | https://gazettes.dpp.gov.bd/ | HTML discovery | `CONNECTED` (`VALID`, 200) | Extraordinary Gazette index pages archived & versioned |
-| `bdcode` | https://bdcode.gov.bd/ | HTML parsing | `CONNECTED` (`VALID`, 200) | Reachable; homepage has no direct PDF links yet |
-| `dife` | https://dife.gov.bd/ | HTML + PDF | `TLS_ERROR` (`CERT VERIFY FAILED`) | Incomplete intermediate CA chain on portal |
-| `doe` | https://doe.gov.bd/ | HTML + PDF | `TLS_ERROR` (`CERT VERIFY FAILED`) | Incomplete intermediate CA chain on portal |
-| `fireservice` | https://fireservice.gov.bd/ | HTML + PDF | `TLS_ERROR` (`CERT VERIFY FAILED`) | Incomplete intermediate CA chain on portal |
-
-**Verified Live Baseline (`compliance.db` — Schema V13):** `17` acquired documents (`15` individual + `2` portal index) · `57` extracted provisions (`bn=2`, `bn+en=9`, `en=46`) · `57` pending human review (`0` auto-verified) · `3` quarantined demo regulations (`is_sample=1`) · `8` Legal Library laws (`63` FTS5 sections).
-
-### 2. Phase 14 Verified Legal Intelligence
+Every SOP audit streams live progress to the browser over **Server-Sent Events (`POST /api/analyze/stream`)**:
 
 ```mermaid
 flowchart LR
-    S1["1. Official Document"] --> S2["2. Verified Provision"]
-    S2 --> S3["3. Legal Obligation"]
-    S3 --> S4["4. Company Applicability"]
-    S4 --> S5["5. Company SOP"]
-    S5 --> S6["6. SOP Section"]
-    S6 --> S7["7. Control"]
-    S7 --> S8["8. Required Evidence"]
-    S8 --> S9["9. Compliance Finding"]
-    S9 --> S10["10. Corrective Action (CA)"]
+    A["1️⃣ Watcher<br/>Deterministic diff +<br/>cached LLM change summary"] --> B["2️⃣ Retriever<br/>Vector search across<br/>coalesced SOP chunks"]
+    B --> C["3️⃣ Impact Analyzer<br/>Structured gaps, conflicts,<br/>risk score (0–100) & urgency"]
+    C --> D["4️⃣ Generator<br/>Draft SOP redlines &<br/>SME operational fixes"]
+    D --> E["5️⃣ Critic (Deterministic)<br/>RapidFuzz quote matching +<br/>7-step citation integrity"]
 ```
 
-- **Side-by-Side Legal Review Workspace** (`/monitoring/review/[provisionId]`): embedded original PDF/HTML viewer + verbatim/corrected text + section/subsection/clause editor + amendment/in-force controls + mandatory 3-check gate + full reviewer/audit history.
-- **Amendment Intelligence:** tracks `amendment_status`, `in_force_status`, `superseded_by_provision_id`, `effective_date`, `applicable_from_date`, `applicable_until_date` (`as_of_date` evaluation — never assumes latest download equals current law).
-- **Company Applicability Engine:** evaluates 10 real `company_profiles` fields (`manufacturing_activities`, `factory_location`, `factory_category`, `employee_count`, `female_employee_count`, `products_and_processes`, `tin_number`, `bin_number`, `env_license_status`, `operational_licenses`) into `APPLICABLE`, `POTENTIALLY APPLICABLE`, `NOT APPLICABLE — REASON DOCUMENTED`, or `LEGAL VERIFICATION REQUIRED`.
-- **Bilingual SOP Mapping & Evidence Assessment:** cross-lingual Bangla ↔ English concept clusters map statutory sections to SME SOP chapters with 5 evidence statuses (`CONTROL VERIFIED`, `EVIDENCE REQUIRED`, `POTENTIAL GAP`, `CONFIRMED GAP — EVIDENCE SUPPORTS THE FINDING`, `LEGAL REVIEW REQUIRED`).
-- **Persistent Corrective Actions:** tracked in `verified_corrective_actions` (`OPEN → IN_PROGRESS → PENDING_CLOSURE_REVIEW → CLOSED`) with reviewer and closure history.
+### How the Impact Risk Score Works
+1. **Baseline Score (`0–100`):** Generated by **Agent 3 (Impact Analyzer)** inside a strict Pydantic schema based on legal/financial exposure from unmatched gaps, conflicts, and outdated SOP references.
+2. **Human-Adjusted Score (Deterministic Math):** When a reviewer rejects a finding, the backend deterministically recalculates the score using severity weights (`high = 1.0`, `medium = 0.5`, `low = 0.2`):
 
-### 3. 5-Agent RAG Compliance Benchmarking Pipeline
-
-| # | Agent | Role |
-| --- | --- | --- |
-| **01** | **Watcher** | Cryptographic SHA-256 + line diff of regulation versions; extracts testable obligations via Gemini. |
-| **02** | **Retriever** | Batched `gemini-embedding-001` embeddings + ChromaDB top-k vector retrieval over uploaded SOPs. |
-| **03** | **Impact Analyzer** | Structured JSON gap/conflict/outdated-reference scoring (`0–100`) and urgency classification. |
-| **04** | **Action Plan / Redliner** | Drafts audit-ready replacement SOP clauses with semantic contradiction validation. |
-| **05** | **Critic / Verifier** | **Deterministic (no LLM).** RapidFuzz verifies quoted spans, outputs multi-dimensional confidence breakdown, and flags items below `0.75` for human review. |
-
-### 4. Database Evolution (`SQLite Schema V1 → V13`)
-
-| Version | Milestone | Key Tables / Additions |
-| --- | --- | --- |
-| **V1** | Core MVP | `company_profiles`, `documents`, `action_plans`, `watcher_results` |
-| **V2** | Multi-Tenant SaaS | `users`, `workspaces`, `memberships`, `sessions`, `subscriptions`, `usage_counters`, `usage_events`, `checklist_items` |
-| **V3** | Monitoring & Ops | `regulations`, `regulation_versions`, `regulation_sources`, `regulatory_changes`, `news_items`, `notifications`, `outbox`, `jobs`, `deadlines`, `assistant_*`, `invites`, `api_keys`, `support_tickets` |
-| **V4** | Auth & OCR | `users.supabase_user_id`; `documents.extraction_method`, `ocr_confidence`, `ocr_notes` |
-| **V5** | BD Legal Library | `law_sources`, `laws`, `law_versions`, `law_sections`, `law_sections_fts` (FTS5), `law_watchlist`, `law_review_queue` |
-| **V6–V7** | Alert Center | `alert_events`, `alerts`, `alert_deliveries`, `alert_preferences`, `compliance_owners`, `user_channels`, `workspace_alert_settings`, `sms_otps`, `short_links` |
-| **V8** | Account Recovery | `password_reset_tokens` |
-| **V9** | Legal Integrity | `legal_sources`, append-only `legal_audit_logs` |
-| **V10** | Source Monitoring | 19 additive columns on `regulation_sources` for 4-status separation & corrected official URLs |
-| **V11** | Gov Acquisition | `gov_connectors`, `acquired_documents`, `acquired_document_versions`, `acquired_document_pages`, `connector_fetch_logs` |
-| **V12** | Provisions & Review | `extracted_provisions`, `provision_review_logs`, `acquired_documents.document_kind` |
-| **V13** | Phase 14 Intelligence | `compliance_evidence_records`, `verified_corrective_actions`, amendment columns, 10 nullable `company_profiles` applicability fields |
+```text
+Adjusted Score = round( Original Score × (Non-Rejected Weight ÷ Total Weight) )
+```
 
 ---
 
-## Complete REST API Endpoints (157 Operations · 138 Unique Paths)
+## ⚡ Key Platform Features
 
-Extracted directly from `create_app().openapi()['paths']` (served on `http://127.0.0.1:8000` and proxied via Next.js in local dev). Click any group below to expand all endpoints:
-
-<details open>
-<summary><b>Public & Health</b> — 2 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/health` | Health |
-| `GET` | `/api/plans` | Single source of truth for plans, pricing, capabilities and limits. |
-
-</details>
-
-<details>
-<summary><b>Auth & Sessions</b> — 7 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `POST` | `/api/auth/change-password` | Change Password |
-| `POST` | `/api/auth/forgot-password` | Forgot Password |
-| `POST` | `/api/auth/login` | Login |
-| `POST` | `/api/auth/logout` | Logout |
-| `GET` | `/api/auth/password-reset/verify` | Verify Password Reset |
-| `POST` | `/api/auth/reset-password` | Reset Password |
-| `POST` | `/api/auth/signup` | Signup |
-
-</details>
-
-<details>
-<summary><b>Workspace & Account</b> — 2 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/me` | Get Me |
-| `GET` | `/api/usage` | Get Usage |
-
-</details>
-
-<details>
-<summary><b>Subscriptions & Billing</b> — 2 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `POST` | `/api/billing/checkout` | Create Checkout |
-| `POST` | `/api/billing/webhook` | Billing Webhook |
-
-</details>
-
-<details>
-<summary><b>Companies & SOP Docs</b> — 10 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/checklist` | Get Checklist |
-| `PATCH` | `/api/checklist/{item_id}` | Update Checklist Item |
-| `POST` | `/api/company-profile` | Create Company Profile |
-| `GET` | `/api/company-profiles` | List Company Profiles |
-| `POST` | `/api/documents/sample` | Upload Sample Document |
-| `POST` | `/api/documents/upload` | Upload Document |
-| `GET` | `/api/documents/{document_id}/pdf` | Generates and downloads a formatted, formal PDF for any stored SOP document. |
-| `POST` | `/api/starter-guide` | Starter Guide |
-| `POST` | `/api/starter-guide/sop` | Starter Sop |
-| `POST` | `/api/starter-guide/sop/pdf` | Generates and downloads a clean, highly formatted, formal PDF for the Starter SOP. |
-
-</details>
-
-<details open>
-<summary><b>5-Agent Analysis</b> — 5 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/action-plans/{plan_id}` | Get Action Plan |
-| `GET` | `/api/action-plans/{plan_id}/report` | Download Report |
-| `GET` | `/api/analyses/{plan_id}` | Get Action Plan |
-| `POST` | `/api/analyze` | Analyze |
-| `POST` | `/api/analyze/stream` | Analyze Stream |
-
-</details>
-
-<details>
-<summary><b>Regulations</b> — 5 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/regulations` | List all statutory regulations in the catalog with metadata and version counts. |
-| `GET` | `/api/regulations/current` | Regulation texts, diff and hash - authenticated endpoint. |
-| `POST` | `/api/regulations/detect-change` | Detect Regulation Change |
-| `GET` | `/api/regulations/{regulation_id}` | Get detail for a specific regulation including diff and version texts. |
-| `POST` | `/api/regulations/{regulation_id}/detect-change` | Runs Agent 1 Watcher for a specific regulation ID. |
-
-</details>
-
-<details open>
-<summary><b>Monitoring & Impact</b> — 25 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/monitoring/acquired-documents` | Lists preserved real official documents with SHA-256 hash, extraction status, and all 8 separated stages. |
-| `GET` | `/api/monitoring/acquired-documents/{doc_id}` | Returns an acquired official document with immutable version history, pages, and extracted provisions. |
-| `POST` | `/api/monitoring/acquired-documents/{doc_id}/extract` | Extracts structural legal provisions (verbatim Bangla/English) from a preserved acquired document. |
-| `GET` | `/api/monitoring/acquired-documents/{doc_id}/file` | Safely serves the preserved original government PDF/HTML file for human side-by-side verification. |
-| `GET` | `/api/monitoring/company-applicability` | Returns workspace company profiles with rich Phase 14 applicability fields. |
-| `PUT` | `/api/monitoring/company-applicability/{company_id}` | Updates real company applicability facts (headcount, factory, licenses, TIN/BIN). |
-| `GET` | `/api/monitoring/connectors` | Lists all 7 official Bangladesh government source connectors with real connection, |
-| `POST` | `/api/monitoring/connectors/{connector_id}/sync` | Enqueues a fault-isolated background acquisition sync for an official Bangladesh government portal. |
-| `GET` | `/api/monitoring/corrective-actions` | Lists persistent corrective actions created from human-verified legal provisions. |
-| `PATCH` | `/api/monitoring/corrective-actions/{action_id}` | Updates corrective action status, evidence status, deadline, and appends reviewer closure history. |
-| `GET` | `/api/monitoring/intelligence` | Returns 7-question Regulatory Intelligence & Compliance Impact summaries for all monitored sources. |
-| `GET` | `/api/monitoring/intelligence/{source_id}` | Returns the full 15-section Regulatory Intelligence & Compliance Impact dossier. |
-| `POST` | `/api/monitoring/intelligence/{source_id}/review` | Logs a human review decision or false-positive challenge into the append-only audit trail. |
-| `GET` | `/api/monitoring/provisions` | Lists extracted legal provisions with honest verification counts and filters. |
-| `GET` | `/api/monitoring/provisions/{provision_id}` | Returns full verbatim provision text, parent document provenance, review logs, and Impact Center output. |
-| `PATCH` | `/api/monitoring/provisions/{provision_id}/amendment` | Updates amendment, in-force, supersession, and effective-date intelligence with full audit trail. |
-| `POST` | `/api/monitoring/provisions/{provision_id}/evidence` | Records human-assessed evidence status for a finding tied to a verified provision. |
-| `POST` | `/api/monitoring/provisions/{provision_id}/review` | Records a human legal review decision. Enforces identity, provision number, and extraction checks for VERIF... |
-| `GET` | `/api/monitoring/sources` | Get Monitoring Sources |
-| `POST` | `/api/monitoring/sources/{source_id}/crawl` | Trigger Source Crawl |
-| `GET` | `/api/monitoring/status` | Returns accurate live monitoring metrics and job queue stats (never counts queued jobs as completed polls). |
-| `GET` | `/api/monitoring/subscriptions` | Get Monitoring Subscriptions |
-| `POST` | `/api/monitoring/subscriptions` | Create Monitoring Subscription |
-| `DELETE` | `/api/monitoring/subscriptions/{regulation_id}` | Delete Monitoring Subscription |
-| `GET` | `/api/monitoring/verified-intelligence` | Returns Phase 14 Impact Center intelligence strictly from human-VERIFIED real provisions (zero demo data!). |
-
-</details>
-
-<details>
-<summary><b>Legal Library</b> — 14 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/laws` | List Legal Library Laws |
-| `POST` | `/api/laws/ask` | Ask Law |
-| `GET` | `/api/laws/coverage` | Get Legal Library Coverage |
-| `GET` | `/api/laws/recommended` | Get Recommended Laws |
-| `GET` | `/api/laws/search` | Search Legal Library |
-| `GET` | `/api/laws/watchlist` | Get Law Watchlist |
-| `GET` | `/api/laws/{law_id}` | Get Law Details |
-| `POST` | `/api/laws/{law_id}/analyze` | Analyze Law Against Sop |
-| `GET` | `/api/laws/{law_id}/diff` | Get Law Version Diff |
-| `GET` | `/api/laws/{law_id}/sections` | Get Law Sections |
-| `GET` | `/api/laws/{law_id}/sections/{section_id}` | Get Law Section By Id |
-| `GET` | `/api/laws/{law_id}/versions` | Get Law Versions |
-| `POST` | `/api/laws/{law_id}/watch` | Watch Law |
-| `DELETE` | `/api/laws/{law_id}/watch` | Unwatch Law |
-
-</details>
-
-<details>
-<summary><b>News & Notifications</b> — 4 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/news` | Get News |
-| `GET` | `/api/notifications` | Get Notifications |
-| `POST` | `/api/notifications/mark-all-read` | Mark All Notifications Read |
-| `PATCH` | `/api/notifications/{notification_id}/read` | Mark Notification Read |
-
-</details>
-
-<details>
-<summary><b>Alert Center</b> — 19 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/alerts` | Lists alerts for the current workspace. Viewers only see their own alerts. |
-| `GET` | `/api/alerts/channels` | Returns the user's configured notification addresses with privacy masking. |
-| `POST` | `/api/alerts/channels/otp/request` | Generates and dispatches a 6-digit verification code via the configured SMS adapter. |
-| `POST` | `/api/alerts/channels/otp/verify` | Verifies the submitted SMS OTP code and activates the SMS channel. |
-| `POST` | `/api/alerts/channels/whatsapp/opt-in` | Records explicit opt-in for WhatsApp business compliance notifications. |
-| `POST` | `/api/alerts/channels/{channel}/opt-out` | Provides one-click opt-out for any non-essential communication channel. |
-| `POST` | `/api/alerts/channels/{channel}/re-opt-in` | Re-enables an opted-out communication channel. |
-| `GET` | `/api/alerts/compliance-owners` | List Compliance Owners |
-| `PUT` | `/api/alerts/compliance-owners` | Set Compliance Owner |
-| `DELETE` | `/api/alerts/compliance-owners/{domain_tag}` | Delete Compliance Owner |
-| `GET` | `/api/alerts/preferences` | Returns the user's event-type x channel preference toggles. |
-| `PUT` | `/api/alerts/preferences` | Batch saves the user's notification preference matrix. |
-| `POST` | `/api/alerts/sms/preview-segments` | Computes live GSM-7 vs Unicode (Bangla) character count, segments, and cost estimate. |
-| `GET` | `/api/alerts/stats` | Get Delivery Stats |
-| `POST` | `/api/alerts/test-send` | Test Send Alert |
-| `GET` | `/api/alerts/workspace-settings` | Get Workspace Alert Settings |
-| `PUT` | `/api/alerts/workspace-settings` | Update Workspace Alert Settings |
-| `POST` | `/api/alerts/{alert_id}/ack` | Acknowledges a high/critical compliance alert. |
-| `GET` | `/api/alerts/{alert_id}/deliveries` | Gets full delivery attempt audit logs for an alert. |
-
-</details>
-
-<details>
-<summary><b>Team & Collaboration</b> — 13 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `POST` | `/api/assistant/ask` | Assistant Ask |
-| `GET` | `/api/assistant/threads` | Get Assistant Threads |
-| `DELETE` | `/api/assistant/threads/{thread_id}` | Delete Assistant Thread |
-| `GET` | `/api/assistant/threads/{thread_id}/messages` | Get Assistant Thread Messages |
-| `GET` | `/api/comments` | Get Comments |
-| `POST` | `/api/comments` | Create Comment |
-| `GET` | `/api/team/invites` | List Team Invites |
-| `POST` | `/api/team/invites` | Create Team Invite |
-| `POST` | `/api/team/invites/accept` | Accept Team Invite |
-| `DELETE` | `/api/team/invites/{invite_id}` | Revoke Team Invite |
-| `GET` | `/api/team/members` | List Team Members |
-| `PATCH` | `/api/team/members/{target_user_id}` | Update Team Member Role |
-| `DELETE` | `/api/team/members/{target_user_id}` | Remove Team Member |
-
-</details>
-
-<details>
-<summary><b>Support & API Keys</b> — 6 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/deadlines` | Get Deadlines |
-| `POST` | `/api/deadlines` | Create Deadline |
-| `PATCH` | `/api/deadlines/{deadline_id}` | Update Deadline |
-| `DELETE` | `/api/deadlines/{deadline_id}` | Delete Deadline |
-| `GET` | `/api/support/tickets` | List Support Tickets Endpoint |
-| `POST` | `/api/support/tickets` | Create Support Ticket Endpoint |
-
-</details>
-
-<details>
-<summary><b>Public API v1</b> — 4 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/v1/alerts` | Get V1 Alerts |
-| `GET` | `/api/v1/checklist` | Get V1 Checklist |
-| `GET` | `/api/v1/findings` | Get V1 Findings |
-| `GET` | `/api/v1/reports` | Get V1 Reports |
-
-</details>
-
-<details>
-<summary><b>Admin</b> — 25 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `POST` | `/api/admin/laws/ingest/run` | Admin Trigger Law Ingest Run |
-| `GET` | `/api/admin/laws/review-queue` | Admin List Law Review Queue |
-| `GET` | `/api/admin/laws/sources` | Admin List Law Sources |
-| `POST` | `/api/admin/laws/sources` | Admin Create Law Source |
-| `PATCH` | `/api/admin/laws/sources/{source_id}` | Admin Update Law Source |
-| `POST` | `/api/admin/laws/upload` | Admin Upload Law Document |
-| `PATCH` | `/api/admin/laws/{law_id}` | Admin Edit Law Metadata |
-| `POST` | `/api/admin/laws/{law_id}/approve` | Admin Approve Law |
-| `POST` | `/api/admin/laws/{law_id}/reject` | Admin Reject Law |
-| `POST` | `/api/admin/news` | Admin Create News |
-| `GET` | `/api/admin/queue` | Get Admin Queue |
-| `GET` | `/api/admin/regulations/pending` | Get Pending Regulations |
-| `POST` | `/api/admin/regulations/versions/{version_id}/publish` | Admin Publish Version |
-| `POST` | `/api/admin/regulations/versions/{version_id}/reject` | Admin Reject Version |
-| `GET` | `/api/admin/sources` | Admin List Sources |
-| `POST` | `/api/admin/sources` | Admin Create Source |
-| `POST` | `/api/admin/sources/{source_id}/crawl` | Admin Trigger Source Crawl |
-| `POST` | `/api/admin/sources/{source_id}/poll` | Admin Trigger Source Poll |
-| `GET` | `/api/admin/support/tickets` | Admin List Tickets |
-| `PATCH` | `/api/admin/support/tickets/{ticket_id}` | Admin Update Ticket |
-| `GET` | `/api/admin/users` | Admin List Users |
-| `POST` | `/api/admin/users` | Admin Create User |
-| `PATCH` | `/api/admin/users/{user_id}` | Admin Update User |
-| `DELETE` | `/api/admin/users/{user_id}` | Admin Delete User |
-| `POST` | `/api/admin/users/{user_id}/reset-password` | Admin Reset User Password |
-
-</details>
-
-<details>
-<summary><b>Webhooks & Links</b> — 7 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `POST` | `/api/webhooks/alerts/sms` | Receives Delivery Reports (DLR) from Bangladesh SMS Gateways (e.g. SSL Wireless). |
-| `GET` | `/api/webhooks/alerts/whatsapp` | Meta WhatsApp Cloud API webhook challenge verification. |
-| `POST` | `/api/webhooks/alerts/whatsapp` | Receives WhatsApp message status webhooks (sent, delivered, read, failed). |
-| `GET` | `/l/{code}` | Resolves signed, expiring short link codes and redirects to the application target. |
-| `POST` | `/webhooks/alerts/sms` | Receives Delivery Reports (DLR) from Bangladesh SMS Gateways (e.g. SSL Wireless). |
-| `GET` | `/webhooks/alerts/whatsapp` | Meta WhatsApp Cloud API webhook challenge verification. |
-| `POST` | `/webhooks/alerts/whatsapp` | Receives WhatsApp message status webhooks (sent, delivered, read, failed). |
-
-</details>
-
-<details>
-<summary><b>Other</b> — 7 operations</summary>
-
-| Method | Endpoint Path | Purpose / Summary |
-| --- | --- | --- |
-| `GET` | `/api/finding-reviews` | Get Finding Reviews |
-| `POST` | `/api/finding-reviews` | Submit Finding Review |
-| `GET` | `/api/settings/api-keys` | List Settings Api Keys |
-| `POST` | `/api/settings/api-keys` | Create Settings Api Key |
-| `DELETE` | `/api/settings/api-keys/{key_id}` | Revoke Settings Api Key |
-| `POST` | `/api/subscription/cancel` | Cancel Subscription |
-| `POST` | `/api/subscription/change` | Change Subscription |
-
-</details>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📊 Regulatory Intelligence Center</h3>
+      <ul>
+        <li>Live browser-triggered portal sync (<code>Sync Now</code>)</li>
+        <li>Immutable SHA-256 original file archive</li>
+        <li>Dedicated tabs: <em>Acquired Docs</em>, <em>Extracted Provisions</em>, <em>Pending Review</em>, <em>Verified</em>, <em>Official Sources</em>, and <em>Demo Data</em></li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📄 Fast SOP Indexing &amp; Client PDF Export</h3>
+      <ul>
+        <li>Section-aware coalescing cuts 52-page PDFs from <code>177 → 67</code> chunks (single embedding batch!)</li>
+        <li>Instant zero-quota <strong>768-dim local BLAKE2b fallback</strong> on Gemini <code>429</code> limits</li>
+        <li>Executive PDF Audit Report export in-browser via <strong><code>jsPDF</code> + <code>jspdf-autotable</code></strong></li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📰 Editorial Regulatory News Feed</h3>
+      <ul>
+        <li>Modern Twitter / newspaper 2-column timeline</li>
+        <li>10 curated Bangladesh SME briefings (NBR, BSTI, BFSA, DIFE, DoE, FSCD, DNCRP, Gazette)</li>
+        <li>Unique agency emblem avatars, real photos, search, category pills &amp; saved bookmarks</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔔 Unified Alerts &amp; Email Automation</h3>
+      <ul>
+        <li>Consolidated 4-tab <strong>Alerts &amp; Email Hub</strong> (<em>Inbox</em>, <em>Email &amp; Recipients</em>, <em>Routing Rules</em>, <em>Activity Log</em>)</li>
+        <li><strong>Resend API</strong> integration with CR/LF injection protection &amp; secret redaction</li>
+        <li>Responsive Deep Teal / Soft Mint HTML regulatory alert templates</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💬 Grounded AI Compliance Assistant</h3>
+      <ul>
+        <li>Grounded in official regulation text + workspace SOP chunks</li>
+        <li>Automatic serverless SOP hydration on cold starts</li>
+        <li>Prompt-injection delimiters + deterministic citation verification</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔐 SaaS Auth, Workspaces &amp; Quotas</h3>
+      <ul>
+        <li><strong>Supabase Auth</strong> + PostgreSQL RLS durable persistence</li>
+        <li>4 SaaS tiers: <em>Free</em>, <em>Starter</em>, <em>Growth</em>, <em>Professional</em></li>
+        <li>Server-side entitlement checks, RBAC &amp; cross-workspace IDOR isolation</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Frontend Routes (Next.js 16 App Router)
+## 🏛️ Official Bangladesh Government Connectors
 
-**Access Model:** Public Browse (`/` and `/pricing`) + Login-to-Use (protected routes redirect via `src/proxy.ts` to `/login?next=...`).
+Live snapshot verified from `gov_connectors` during QA audit:
 
-| Route(s) | Access | Purpose |
-| --- | --- | --- |
-| `/` | Public Browse | Home overview / landing workspace with floating pill Navbar & Footer |
-| `/pricing` | Public Browse | 4-tier pricing cards & 23-capability comparison matrix |
-| `/login`, `/signup` | Public | Split-screen authentication pages |
-| `/upload` | Protected | SOP ingestion wizard (PDF/TXT), company profile reuse, Start Fresh mode |
-| `/analysis` | Protected | Live SSE execution stream for the 5-Agent RAG pipeline |
-| `/action-plan/[id]` | Protected | Compliance Audit Report, LCS redline viewer, confidence breakdown, export |
-| `/regulations` | Protected | Regulation watcher, version diffs & amendment tracking |
-| `/monitoring` | Protected | 6-tab Impact Center (`Acquired Documents`, `Extracted Legal Provisions`, `Pending Legal Verification`, `Verified Legal Requirements`, `Official Sources`, `Demo / Test Data`) |
-| `/monitoring/[sourceId]` | Protected | 15-section Regulatory Intelligence & Compliance Impact dossier |
-| `/monitoring/review/[provisionId]` | Protected | Side-by-side Legal Review Workspace (original file iframe + 3-check gate + 10-step chain) |
-| `/laws`, `/laws/[id]`, `/laws/[id]/diff`, `/laws/coverage` | Protected | Bangladesh Legal Library FTS5 search, statute reader, diffs & coverage |
-| `/assistant`, `/news`, `/notifications`, `/alerts` | Protected | AI Assistant, regulatory news feed, notifications & multi-channel Alert Center |
-| `/account`, `/team`, `/support` | Protected | Workspace plan, usage meters, member invites & support tickets |
-| `/settings/alert-routing`, `/settings/api-keys`, `/settings/notifications` | Protected | Channel routing, quiet hours, API keys & notification preferences |
-| `/admin`, `/admin/laws` | Admin | Platform user management & law ingestion/review console |
+| Connector ID | Authority | Connection | TLS Status | HTTP | Discovered |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `nbr` | National Board of Revenue (NBR) | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `39` |
+| `gazettes_dpp` | Bangladesh Government Press / Gazette | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `20` |
+| `bdlaws` | Laws of Bangladesh (Ministry of Law) | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `1` |
+| `bdcode` | Bangladesh Code | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `0` |
+| `dife` | DIFE (Factory Inspection) | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
+| `doe` | Department of Environment (DoE) | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
+| `fireservice` | Fire Service & Civil Defence | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
+
+> *TLS certificate verification is strictly enforced — errors on upstream `.gov.bd` servers are reported honestly rather than bypassed.*
 
 ---
 
-## Subscription Plans & Security
+## 🧪 Verified QA & Testing Scorecard
 
-| Plan | Monthly Price | Quotas & Retention |
-| --- | --- | --- |
-| **Free** | ৳0 / mo | Start Fresh questionnaire, news feed, general guidance; immediate history only |
-| **Starter** | ৳999 / mo | 10 analyses/mo, 5 SOP docs, checklist, basic reports, 30-day retention |
-| **Growth** | ৳2,999 / mo | 50 analyses/mo, 25 SOP docs, policy rewrites, crawler, 365-day retention |
-| **Professional** | ৳7,999 / mo | 200 analyses/mo, 100 SOP docs, advanced scoring, 1,095-day retention, priority support |
+Full report: **[`LexGOV_AI_Comprehensive_Testing_And_Quality_Assurance_Report.md`](LexGOV_AI_Comprehensive_Testing_And_Quality_Assurance_Report.md)** · Baseline commit: `0b50c9f`
 
-Server-side fail-closed capability checks (`require_capability()`), transactional quota metering (`reserve → commit / release`, returning `HTTP 429`), workspace IDOR isolation, CSRF origin middleware, strict TLS, SSRF guard, and path-traversal guard on `/api/monitoring/acquired-documents/{doc_id}/file`.
+| Dimension | Verified Result | Notes |
+| :--- | :--- | :--- |
+| **Backend Pytest (22/22 Files)** | **`163 passed, 11 failed, 0 errors`** (`93.68%`) | 9/11 failures are legacy `assert 14 == 13` checks after Schema V14 upgrade |
+| **Auth-Wall Sweep (Static Routes)** | **`93 / 93`** blocked (`401` / `403`) | Default-deny verified across protected FastAPI router |
+| **Authenticated E2E + IDOR + RBAC** | **`25 / 25`** real checks **PASS** | Cross-tenant upload `403`, read `404`, non-admin `403` |
+| **SQLite DB Integrity** | **`ok`** (`0` FK errors, `0` orphans) | Schema **V14**, **71 tables** |
+| **SHA-256 File Archive** | **`17 / 17`** matched on disk | `0` missing, `0` mismatch, `0` duplicates |
+| **Legal Review Gate** | **`0 / 57`** auto-approved | `55` `LEGAL_VERIFICATION_REQUIRED`, `2` `EXTRACTION_REVIEW_REQUIRED` |
+| **Frontend Route Probes** | **`18 / 18`** healthy | `4` public `200`, `14` protected `307 → /login?next=...` |
+| **SSRF Guard Tests** | **`6 / 7`** PASS | Open: NAT64 `64:ff9b::/96` false-positive (`BUG-002`) |
+| **Overall Verdict** | **🟡 `READY WITH LIMITATIONS`** | Credible for judge demo; see remediation plan for prod hardening |
 
 ---
 
-## Quickstart (Windows PowerShell)
+## 🛠️ Tech Stack
 
+| Layer | Technologies & Verified Versions |
+| :--- | :--- |
+| **Frontend** | Next.js `16.2.12` (App Router, Turbopack), React `19.2.8`, TypeScript `5`, Tailwind CSS `3.4.4`, `lucide-react 1.16.0`, `jspdf 4.2.1`, `jspdf-autotable 5.0.9` |
+| **Backend** | Python `3.14.2`, FastAPI `0.168.4`, Uvicorn `0.58.0`, Pydantic `2.14.4`, `httpx 0.29.0` |
+| **Database** | SQLite (Schema **V14**, `71` tables, FTS5) + Supabase PostgreSQL (`psycopg 3.3.11`, RLS) |
+| **AI & RAG** | `google-genai 3.12.0` (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-embedding-001`), ChromaDB `1.5.9`, RapidFuzz `4.0.1`, local 768-dim BLAKE2b fallback |
+| **Docs & OCR** | `pypdf 7.4.2`, `pypdfium2 5.16.0`, ReportLab `5.2.0` |
+| **Email & Deploy** | Resend API, Vercel Serverless (`vercel.json`), Supabase Auth |
+| **Testing** | `pytest 9.2.0` (22 suites, JUnit XML evidence in `audit_evidence/`) |
+
+---
+
+## 🚀 Quick Start (Local Development)
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/MugdhoandMuntaha/lexgovai.git
+cd lexgovai
+```
+
+### 2. Backend Setup (FastAPI — Port `8000`)
 ```powershell
-# 1. Backend API (http://127.0.0.1:8000)
 cd backend
-Copy-Item .env.example .env   # Add your GEMINI_API_KEY
-.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --port 8000
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1       # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env             # Fill in GEMINI_API_KEY, RESEND_API_KEY, etc.
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+```
+Verify health: `http://127.0.0.1:8000/api/health` → `{"status":"ok"}`
 
-# 2. Background Worker (daemon or --once)
-cd backend
-.\.venv\Scripts\python.exe -m app.worker
-
-# 3. Frontend Dev Server (http://127.0.0.1:3000)
+### 3. Frontend Setup (Next.js — Port `3000`)
+```powershell
 cd frontend
 npm install
-npx.cmd next dev --webpack
+copy .env.example .env.local       # Add NEXT_PUBLIC_SUPABASE_URL & publishable key
+npm run dev
 ```
+Open: **`http://localhost:3000`**
 
-> **Note:** On local dev, use `npx.cmd next dev --webpack` to avoid Turbopack `.next` cache bloat.
-
-### Environment Variables (`backend/.env.example`)
-
-- **Core AI & Storage:** `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`, `GEMINI_EMBEDDING_DIMENSIONS`, `CORS_ORIGINS`, `RETRIEVAL_TOP_K`, `REVIEW_THRESHOLD`, `STORAGE_DIR`
-- **Optional Supabase Auth:** `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`
-- **Alert Center Gateways (mock-safe if unset):** `SMS_PROVIDER`, `SSL_SMS_*`, `SMS_API_*`, `WHATSAPP_*`, `SMTP_*`, `FROM_EMAIL`, `ENABLE_TELEGRAM_ALERTS`, `TELEGRAM_BOT_TOKEN`, `ENABLE_SLACK_ALERTS`, `SLACK_WEBHOOK_URL`, `VAPID_*`
-
-### Management CLI & Tests
-
+### 4. Run Backend Tests (Offline / Isolated)
 ```powershell
 cd backend
-# Admin CLI
-.\.venv\Scripts\python.exe -m app.cli create-user founder@sme.com.bd StrongPass123 --plan starter --name "Name"
-.\.venv\Scripts\python.exe -m app.cli set-plan founder@sme.com.bd growth
-.\.venv\Scripts\python.exe -m app.cli purge-expired
-
-# Offline + Real-Document E2E Tests (18 modules in backend/tests/)
-.\.venv\Scripts\python.exe -m pytest tests/test_phase14_verified_intelligence.py tests/test_real_doc_intelligence.py tests/test_impact_center.py tests/test_gov_connectors.py tests/test_legal_library_models.py tests/test_subscriptions.py -v
+$env:APP_ENV = "test"
+pytest tests/ -q
 ```
 
-Latest verified run: **40 passed, 0 failed** · Monitoring & Review Workspace ESLint: **0 errors, 0 warnings**.
+---
+
+## 🔑 Environment Variables
+
+| Variable | Location | Purpose |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | `backend/.env` / Vercel | Google AI Studio key for 5-agent analysis, assistant & embeddings |
+| `GEMINI_MODEL` | `backend/.env` / Vercel | Optional override (defaults to `gemini-3.5-flash-lite`) |
+| `RESEND_API_KEY` | `backend/.env` / Vercel | Resend API key for regulatory alert emails |
+| `EMAIL_FROM` | `backend/.env` / Vercel | Verified sender identity (defaults to sandbox `onboarding@resend.dev`) |
+| `DATABASE_URL` | `backend/.env` / Vercel | Supabase PostgreSQL Session Pooler URI (durable serverless storage) |
+| `SUPABASE_URL` | `backend/.env` / Vercel | Supabase project URL for backend JWT verification |
+| `NEXT_PUBLIC_SUPABASE_URL` | `frontend/.env.local` / Vercel | Public Supabase URL for browser auth |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `frontend/.env.local` / Vercel | Public Supabase publishable / anon key |
+
+> 🔒 **Security:** Never commit `.env`, `.env.local`, API keys, tokens, or database passwords to Git.
 
 ---
 
-## Known Limitations
+## 📁 Project Structure
 
-- `dife.gov.bd`, `doe.gov.bd`, and `fireservice.gov.bd` currently fail strict TLS validation (`CERTIFICATE_VERIFY_FAILED`); SSL verification is never bypassed.
-- All `57` real extracted provisions start in `pending_review` (`verified=0`) pending human legal verification in `/monitoring/review/[provisionId]`.
-- `pypdf` extracts embedded text layers only; scanned PDFs are flagged `PARTIAL / needs_ocr=True`, and legacy Bijoy/ANSI Bangla PDFs may show ligature artifacts requiring human confirmation.
-- Monitoring is periodic/manual (worker queue or `Sync Now` / `Check Now`), not real-time streaming.
+```text
+lexgovai/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI app, 171 OpenAPI ops, SSE, auth & RBAC
+│   │   ├── agents.py            # 5-agent pipeline (Watcher → Critic)
+│   │   ├── pipeline.py          # Streaming orchestration & cold-start re-index
+│   │   ├── llm.py               # Gemini client, fast-fail 403/401 & local 768-d hash embed
+│   │   ├── documents.py         # PDF/TXT extraction & embedding-coalesced chunking
+│   │   ├── gov_connectors.py    # 7 official BD government portal connectors
+│   │   ├── legal_integrity.py   # Citation validator & 3-check human review gate
+│   │   ├── db.py                # SQLite Schema V14 (71 tables + FTS5)
+│   │   ├── pg_store.py          # Durable Supabase PostgreSQL sync layer
+│   │   ├── crawler.py           # Playwright crawler with SSRF & robots.txt guards
+│   │   └── alerts/              # Resend email engine, templates & routing
+│   ├── tests/                   # 22 pytest suites (JUnit evidence in audit_evidence/)
+│   └── main.py                  # Vercel ASGI entrypoint
+├── frontend/
+│   ├── public/news/             # 10 editorial photos + 10 agency emblem avatars
+│   └── src/
+│       ├── app/(app)/           # Dashboard, Upload, Analysis, Monitoring, Laws, News, Alerts
+│       ├── app/(public)/        # Login, Signup, Auth Callback
+│       ├── components/          # Navbar, AppsMenu (Menu), AlertsNavTabs, BrandLogo
+│       └── lib/                 # api.ts, pdfExport.ts (jsPDF), regulatoryFeed.ts
+├── docs/                        # Full Markdown/PDF manual & ADRs
+├── audit_evidence/              # 22 JUnit XMLs + JSON audit snapshots
+├── LexGOV_AI_Comprehensive_Testing_And_Quality_Assurance_Report.md
+├── remediation_and_retest_report.md
+└── vercel.json                  # Unified Next.js + FastAPI deployment config
+```
 
 ---
 
-*Last updated: 2026-12-25 (Schema V13 / Phase 14). Regenerate docs with `backend\.venv\Scripts\python.exe backend\scripts\generate_project_docs_md.py --readme`.*
+## ⚠️ Known Limitations & Roadmap
+
+Honest disclosure of open engineering items tracked in [`bug_and_defect_register.csv`](bug_and_defect_register.csv):
+
+- **Resend Sandbox Mode:** Custom sender domain verification at `resend.com/domains` is required before delivering alerts to external customer domains.
+- **Upstream `.gov.bd` TLS:** `dife.gov.bd`, `doe.gov.bd`, and `fireservice.gov.bd` currently return `CERTIFICATE_VERIFY_FAILED`; LexGOV AI refuses to bypass TLS validation.
+- **NAT64 SSRF Rule (`BUG-002`):** Add RFC 6052 `64:ff9b::/96` embedded IPv4 decoding in `validate_url_ssrf()`.
+- **Webhook Signature Enforcement (`BUG-003`):** Require mandatory HMAC/Svix signature verification outside unit-test mode.
+- **Full Postgres Mirroring (`BUG-006`):** Extend `pg_store.py` to persist `acquired_documents`, `extracted_provisions`, `monitoring_subscriptions`, and `alert_deliveries` across serverless cold starts.
+- **Legacy Schema Test Assertions (`BUG-008`):** Update 9 older pytest assertions from `== 13` to Schema `V14`.
+
+---
+
+## ⚖️ Legal Disclaimer
+
+> **LexGOV AI is an automated regulatory intelligence and compliance decision-support platform — not a law firm and not a source of licensed legal, tax, or accounting advice.** Always verify statutory obligations, SRO numbers, filing deadlines, and penalties against official Bangladesh Gazette publications and qualified legal or tax counsel before making compliance decisions.
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0891B2,50:0D6E6E,100:0F172A&height=110&section=footer" alt="Footer Wave" width="100%" />
+
+**Built for Bangladeshi SMEs · Audited with Real Evidence · Powered by FastAPI, Next.js 16, Supabase & Gemini**
+
+</div>
