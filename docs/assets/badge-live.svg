@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="239" height="24" viewBox="0 0 239 24">
+  <rect width="48" height="24" rx="5" fill="#0f172a"/>
+  <rect x="43" width="5" height="24" fill="#0f172a"/>
+  <rect x="48" width="191" height="24" rx="5" fill="#0d6e6e"/>
+  <rect x="48" width="5" height="24" fill="#0d6e6e"/>
+  <text x="24.0" y="16" text-anchor="middle" fill="#ffffff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11" font-weight="600">LIVE</text>
+  <text x="143.5" y="16" text-anchor="middle" fill="#ffffff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="11" font-weight="700">lexgovai-sepia.vercel.app</text>
+</svg>

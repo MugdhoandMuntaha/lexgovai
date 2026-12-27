@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 100" width="1200" height="100">
+  <defs>
+    <linearGradient id="fbg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0891b2"/>
+      <stop offset="50%" stop-color="#0d6e6e"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="100" rx="12" fill="url(#fbg)"/>
+  <path d="M0,25 C300,60 700,0 1200,35 L1200,0 L0,0 Z" fill="#ffffff" fill-opacity="0.10"/>
+  <text x="600" y="56" text-anchor="middle" fill="#ffffff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="0.3">Built for Bangladeshi SMEs  ·  Audited with Real Evidence  ·  FastAPI + Next.js 16 + Supabase + Gemini</text>
+  <text x="600" y="78" text-anchor="middle" fill="#ccfbf1" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="12">lexgovai-sepia.vercel.app  ·  github.com/Joy185c/lexgov-ai</text>
+</svg>

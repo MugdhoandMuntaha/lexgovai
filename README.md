@@ -1,27 +1,27 @@
 <div align="center">
 
-<!-- Header Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0D6E6E,100:0891B2&height=190&section=header&text=LexGOV%20AI&fontSize=56&fontColor=ffffff&fontAlignY=38&desc=Regulatory%20Intelligence%20%26%20SOP%20Compliance%20Platform%20for%20Bangladeshi%20SMEs&descSize=16&descAlignY=62&animation=fadeIn" alt="LexGOV AI Banner" width="100%" />
+<!-- Header Banner (Local SVG — renders reliably everywhere) -->
+<img src="./docs/assets/banner.svg" alt="LexGOV AI Banner" width="100%" />
 
 <!-- Badges Row 1: Live & Stack -->
 <p>
   <a href="https://lexgovai-sepia.vercel.app">
-    <img src="https://img.shields.io/badge/Live%20App-lexgovai--sepia.vercel.app-0D6E6E?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
+    <img src="./docs/assets/badge-live.svg" alt="Live Demo" height="24" />
   </a>
-  <img src="https://img.shields.io/badge/Next.js-16.2.12-0F172A?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
-  <img src="https://img.shields.io/badge/React-19.2.8-0284C7?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/FastAPI-0.168.4-059669?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Python-3.14.2-1E3A8A?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
+  <img src="./docs/assets/badge-nextjs.svg" alt="Next.js 16" height="24" />
+  <img src="./docs/assets/badge-react.svg" alt="React 19" height="24" />
+  <img src="./docs/assets/badge-fastapi.svg" alt="FastAPI" height="24" />
+  <img src="./docs/assets/badge-python.svg" alt="Python 3.14" height="24" />
 </p>
 
 <!-- Badges Row 2: Verified Audit Metrics -->
 <p>
-  <img src="https://img.shields.io/badge/Schema-V14%20(71%20Tables)-0F766E?style=flat-square&logo=sqlite&logoColor=white" alt="Schema V14" />
-  <img src="https://img.shields.io/badge/OpenAPI-171%20Ops%20%7C%20150%20Paths-2563EB?style=flat-square&logo=openapiinitiative&logoColor=white" alt="OpenAPI 171 Operations" />
-  <img src="https://img.shields.io/badge/Supabase-Auth%20%2B%20Postgres-16A34A?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Gemini-3.5%20Flash%20Lite%20%7C%203.8%20Flash-4F46E5?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini" />
-  <img src="https://img.shields.io/badge/QA%20Pytest-163%2F174%20Passed%20(93.68%25)-0D9488?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 163/174" />
-  <img src="https://img.shields.io/badge/SHA--256%20Archive-17%2F17%20Verified-15803D?style=flat-square" alt="SHA-256 Verified" />
+  <img src="./docs/assets/badge-schema.svg" alt="Schema V14" height="22" />
+  <img src="./docs/assets/badge-api.svg" alt="OpenAPI 171 Operations" height="22" />
+  <img src="./docs/assets/badge-supabase.svg" alt="Supabase" height="22" />
+  <img src="./docs/assets/badge-gemini.svg" alt="Gemini" height="22" />
+  <img src="./docs/assets/badge-pytest.svg" alt="Pytest 163/174" height="22" />
+  <img src="./docs/assets/badge-sha256.svg" alt="SHA-256 Verified" height="22" />
 </p>
 
 <!-- Quick Links -->
@@ -199,13 +199,13 @@ Live snapshot verified from `gov_connectors` during QA audit:
 
 | Connector ID | Authority | Connection | TLS Status | HTTP | Discovered |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| `nbr` | National Board of Revenue (NBR) | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `39` |
-| `gazettes_dpp` | Bangladesh Government Press / Gazette | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `20` |
-| `bdlaws` | Laws of Bangladesh (Ministry of Law) | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `1` |
-| `bdcode` | Bangladesh Code | ![CONNECTED](https://img.shields.io/badge/CONNECTED-0D9488?style=flat-square) | `VALID` | `200` | `0` |
-| `dife` | DIFE (Factory Inspection) | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
-| `doe` | Department of Environment (DoE) | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
-| `fireservice` | Fire Service & Civil Defence | ![TLS_ERROR](https://img.shields.io/badge/TLS__ERROR-DC2626?style=flat-square) | `CERT_VERIFY_FAILED` | — | `0` |
+| `nbr` | National Board of Revenue (NBR) | ![CONNECTED](./docs/assets/status-connected.svg) | `VALID` | `200` | `39` |
+| `gazettes_dpp` | Bangladesh Government Press / Gazette | ![CONNECTED](./docs/assets/status-connected.svg) | `VALID` | `200` | `20` |
+| `bdlaws` | Laws of Bangladesh (Ministry of Law) | ![CONNECTED](./docs/assets/status-connected.svg) | `VALID` | `200` | `1` |
+| `bdcode` | Bangladesh Code | ![CONNECTED](./docs/assets/status-connected.svg) | `VALID` | `200` | `0` |
+| `dife` | DIFE (Factory Inspection) | ![TLS ERROR](./docs/assets/status-tls-error.svg) | `CERT_VERIFY_FAILED` | — | `0` |
+| `doe` | Department of Environment (DoE) | ![TLS ERROR](./docs/assets/status-tls-error.svg) | `CERT_VERIFY_FAILED` | — | `0` |
+| `fireservice` | Fire Service & Civil Defence | ![TLS ERROR](./docs/assets/status-tls-error.svg) | `CERT_VERIFY_FAILED` | — | `0` |
 
 > *TLS certificate verification is strictly enforced — errors on upstream `.gov.bd` servers are reported honestly rather than bypassed.*
 
@@ -353,8 +353,6 @@ Honest disclosure of open engineering items tracked in [`bug_and_defect_register
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0891B2,50:0D6E6E,100:0F172A&height=110&section=footer" alt="Footer Wave" width="100%" />
-
-**Built for Bangladeshi SMEs · Audited with Real Evidence · Powered by FastAPI, Next.js 16, Supabase & Gemini**
+<img src="./docs/assets/footer.svg" alt="LexGOV AI Footer" width="100%" />
 
 </div>
