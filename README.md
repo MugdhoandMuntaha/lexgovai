@@ -1,7 +1,9 @@
 <div align="center">
 
-<!-- Header Banner (Local SVG — renders reliably everywhere) -->
-<img src="./docs/assets/banner.svg" alt="LexGOV AI Banner" width="100%" />
+<!-- Header Banner (Local SVG — clickable link to live app) -->
+<a href="https://lexgovai-sepia.vercel.app/">
+  <img src="./docs/assets/banner.svg" alt="LexGOV AI Banner" width="100%" />
+</a>
 
 <!-- Badges Row 1: Live & Stack -->
 <p>
@@ -38,6 +40,25 @@
 </p>
 
 </div>
+
+---
+
+## 🌐 Live Preview Links
+
+Try the deployed application directly at **[https://lexgovai-sepia.vercel.app/](https://lexgovai-sepia.vercel.app/)**:
+
+| Module | Live URL | Description |
+| :--- | :--- | :--- |
+| **🏠 Dashboard & Landing** | [lexgovai-sepia.vercel.app/](https://lexgovai-sepia.vercel.app/) | Overview, quick navigation & auth-first workspace |
+| **📤 Upload & Index SOP** | [/upload](https://lexgovai-sepia.vercel.app/upload) | Upload PDF/TXT SOPs for fast chunking & vector indexing |
+| **🤖 5-Agent Analysis** | [/analysis](https://lexgovai-sepia.vercel.app/analysis) | Streaming compliance audit, risk scoring & `jsPDF` export |
+| **🏛️ Live Regulatory Monitor** | [/monitoring](https://lexgovai-sepia.vercel.app/monitoring) | Real-time official BD portal sync & 3-check legal review |
+| **📚 Legal Library** | [/laws](https://lexgovai-sepia.vercel.app/laws) | Searchable Bangladesh laws, versions & section diffs |
+| **📰 Regulatory News Feed** | [/news](https://lexgovai-sepia.vercel.app/news) | Editorial SME briefings (NBR, BSTI, BFSA, DIFE, DoE, FSCD) |
+| **💬 AI Compliance Assistant** | [/assistant](https://lexgovai-sepia.vercel.app/assistant) | Grounded SOP & regulation Q&A with citation verification |
+| **🔔 Alerts & Email Hub** | [/alerts](https://lexgovai-sepia.vercel.app/alerts) | Unified Inbox, Resend email setup, routing & activity log |
+| **💳 Pricing & Plans** | [/pricing](https://lexgovai-sepia.vercel.app/pricing) | Free, Starter, Growth & Professional tier comparison |
+| **🩺 Backend Health Check** | [/api/health](https://lexgovai-sepia.vercel.app/api/health) | Live FastAPI status endpoint (`{"status":"ok"}`) |
 
 ---
 
@@ -353,6 +374,8 @@ Honest disclosure of open engineering items tracked in [`bug_and_defect_register
 
 <div align="center">
 
-<img src="./docs/assets/footer.svg" alt="LexGOV AI Footer" width="100%" />
+<a href="https://lexgovai-sepia.vercel.app/">
+  <img src="./docs/assets/footer.svg" alt="LexGOV AI Footer" width="100%" />
+</a>
 
 </div>
